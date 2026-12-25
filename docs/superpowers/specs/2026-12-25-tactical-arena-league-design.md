@@ -18,7 +18,7 @@ Tactical Arena League is a **simulation engine** for running automated tournamen
 
 **MVP Scope:**
 - Single league with 16 teams
-- 30 rounds (15 home + 15 away matches)
+- 15 rounds (single round-robin, each team plays every other team once)
 - 4-tier power system (0, 1, 2, 3) with special abilities
 - Round conditions (random modifiers)
 - Web UI for visualization and manual match stepping
@@ -126,7 +126,7 @@ model Match {
 model Season {
   id              String   @id @default(uuid())
   currentRound    Int      @default(1)
-  totalRounds     Int      @default(30)
+  totalRounds     Int      @default(15)  // 16 teams = 15 rounds (single round-robin)
   
   createdAt       DateTime @default(now())
 }
@@ -308,20 +308,33 @@ Scenario B (Initial MISS):
 **Tier 3: Bonus Roll (Attack) / Block Roll (Defense)**
 
 ```typescript
-// Tier 3 Attack: +1 bonus roll with 25% chance
-function attackWithBonus(hitChance: number): boolean {
-  const mainHit = Math.random() < hitChance
-  const bonusHit = Math.random() < 0.25  // 25% chance for bonus hit
+// Tier 3 Attack: +1 bonus roll with 25% chance for ADDITIONAL hit (can score 2 hits from one zone)
+function attackWithBonus(hitChance: number): number {
+  let hits = 0
   
-  return mainHit || bonusHit  // Success if either hits
+  // Main attack roll
+  if (Math.random() < hitChance) {
+    hits++
+  }
+  
+  // Bonus roll (25% chance for additional hit)
+  if (Math.random() < 0.25) {
+    hits++
+  }
+  
+  return hits  // Can return 0, 1, or 2
 }
 
-// Tier 3 Defense: 25% chance to negate any successful hit
-function defendWithBlock(didHit: boolean): boolean {
-  if (!didHit) return false  // No hit to block
+// Tier 3 Defense: 25% chance to block 1 hit (reduces hits by 1, minimum 0)
+function defendWithBlock(incomingHits: number): number {
+  if (incomingHits === 0) return 0  // No hits to block
   
   const blockRoll = Math.random() < 0.25  // 25% chance to block
-  return !blockRoll  // True if hit NOT blocked
+  if (blockRoll) {
+    return Math.max(0, incomingHits - 1)  // Reduce by 1, not below 0
+  }
+  
+  return incomingHits
 }
 ```
 
@@ -333,12 +346,12 @@ function defendWithBlock(didHit: boolean): boolean {
 2. Calculate base hit chance
 3. Apply tier abilities:
    - **Both Tier 2**: Use symmetrical reroll logic
-   - **Attack Tier 3**: Apply bonus roll
-   - **Defense Tier 3**: Apply block roll
+   - **Attack Tier 3**: Apply bonus roll (can generate 0, 1, or 2 hits)
+   - **Defense Tier 3**: Apply block roll (reduces hits by 1 if successful, minimum 0)
    - **Mixed tiers**: Apply relevant abilities
-4. Record result (hit or miss)
-5. If hit, track attacking zone as "scorer"
-6. If miss, track defending zone as "blocker"
+4. Record result (number of hits: 0, 1, or 2 for Tier 3 attack)
+5. Track attacking zones as "scorers" with hit count
+6. Track defending zones as "blockers" when they successfully defend
 7. Sum all hits for each team
 8. Compare totals to determine winner
 
@@ -414,7 +427,7 @@ interface RoundCondition {
 ### 6.1 UI Views
 
 **A) Round Overview Screen**
-- Display current round number (X / 30)
+- Display current round number (X / 15)
 - Show round condition with description
 - List all matchups for the round (checkboxes for played status)
 - Two action buttons:
@@ -598,8 +611,8 @@ describe('Match Simulation', () => {
 
 ```typescript
 describe('Full Season Simulation', () => {
-  test('generates all 240 matches for 16 teams', () => {
-    // 16 teams = 8 matches per round × 30 rounds = 240 matches
+  test('generates all 120 matches for 16 teams', () => {
+    // 16 teams = 8 matches per round × 15 rounds = 120 matches (single round-robin)
   })
   
   test('standings calculate correctly after all matches', () => {
@@ -655,9 +668,10 @@ Bench (4 teams relegated + 4 new teams generated):
 ```
 
 **Season Schedule:**
-- **League 1**: 30 rounds (16 teams, home-and-away)
-- **League 2a/2b**: 14 rounds (8 teams, home-and-away)
+- **League 1**: 30 rounds (16 teams, home-and-away double round-robin)
+- **League 2a/2b**: 14 rounds (8 teams, home-and-away double round-robin)
 - Leagues run in parallel with shared round conditions
+- **Note**: MVP starts with 15 rounds (single round-robin) for League 1; double round-robin added in Phase 2
 
 ### Phase 3: Team Progression System
 
@@ -749,7 +763,7 @@ Temporary points are added on top of base `seasonPoints` for power distribution.
 - [ ] Implement round conditions system
 - [ ] Set up SQLite + Prisma models
 - [ ] Seed database with 16 generated teams
-- [ ] Generate round-robin schedule (30 rounds)
+- [ ] Generate round-robin schedule (15 rounds, single round-robin)
 
 **Week 3: UI & Testing**
 - [ ] Build React components (Grid, MatchView, RoundView, LeagueTable)
@@ -777,12 +791,14 @@ Temporary points are added on top of base `seasonPoints` for power distribution.
 ## 10. Success Criteria
 
 **MVP Success:**
-- ✅ All 240 matches can be simulated (auto-run mode works)
+- ✅ All 120 matches can be simulated (auto-run mode works)
 - ✅ Manual match stepping works correctly
 - ✅ League table calculates standings accurately
 - ✅ Zone grids display power distribution with correct colors
 - ✅ Round conditions apply correctly and are visualized
 - ✅ Probability mechanics feel balanced (no single strategy dominates)
+- ✅ Tier 3 attack can generate up to 2 hits per zone
+- ✅ Tier 3 defense correctly reduces hits by 1 (not below 0)
 
 **Testing Success:**
 - ✅ 80%+ unit test coverage on combat engine
