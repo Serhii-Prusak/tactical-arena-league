@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/.prisma/client"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Team {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  seasonPoints  Int      @default(20)
+
+  homeMatches   Match[]  @relation("HomeTeam")
+  awayMatches   Match[]  @relation("AwayTeam")
+
+  createdAt     DateTime @default(now())
+}
+
+model Match {
+  id              String   @id @default(uuid())
+  roundNumber     Int
+
+  homeTeamId      String
+  homeTeam        Team     @relation("HomeTeam", fields: [homeTeamId], references: [id])
+
+  awayTeamId      String
+  awayTeam        Team     @relation("AwayTeam", fields: [awayTeamId], references: [id])
+
+  homePoints      Float    @default(0)
+  awayPoints      Float    @default(0)
+
+  homeHits        Int      @default(0)
+  awayHits        Int      @default(0)
+
+  homeZones       String   @default("{}")
+  awayZones       String   @default("{}")
+
+  roundCondition  String   @default("{}")
+
+  matchLog        String   @default("{}")
+
+  played          Boolean  @default(false)
+  playedAt        DateTime?
+
+  createdAt       DateTime @default(now())
+
+  @@index([roundNumber])
+  @@index([played])
+}
+
+model Season {
+  id              String   @id @default(uuid())
+  currentRound    Int      @default(1)
+  totalRounds     Int      @default(15)
+
+  createdAt       DateTime @default(now())
+}
