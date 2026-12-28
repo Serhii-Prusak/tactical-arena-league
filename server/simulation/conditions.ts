@@ -50,13 +50,13 @@ export function generateRoundCondition(): RoundCondition {
   const baseCondition = ROUND_CONDITIONS[Math.floor(Math.random() * ROUND_CONDITIONS.length)]
 
   if (baseCondition.effect.type === 'block_zones') {
-    const availableZones = [...ZONES]
+    let availableZones = [...ZONES]
     const randomZones: ZoneName[] = []
 
     for (let i = 0; i < 3; i++) {
       const randomIndex = Math.floor(Math.random() * availableZones.length)
       randomZones.push(availableZones[randomIndex])
-      availableZones.splice(randomIndex, 1)
+      availableZones = availableZones.filter((_, idx) => idx !== randomIndex)
     }
 
     return {
