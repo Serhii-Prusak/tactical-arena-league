@@ -1,6 +1,5 @@
 generator client {
   provider = "prisma-client-js"
-  output   = "../node_modules/.prisma/client"
 }
 
 datasource db {
@@ -24,10 +23,10 @@ model Match {
   roundNumber     Int
 
   homeTeamId      String
-  homeTeam        Team     @relation("HomeTeam", fields: [homeTeamId], references: [id])
+  homeTeam        Team     @relation("HomeTeam", fields: [homeTeamId], references: [id], onDelete: Cascade)
 
   awayTeamId      String
-  awayTeam        Team     @relation("AwayTeam", fields: [awayTeamId], references: [id])
+  awayTeam        Team     @relation("AwayTeam", fields: [awayTeamId], references: [id], onDelete: Cascade)
 
   homePoints      Float    @default(0)
   awayPoints      Float    @default(0)
