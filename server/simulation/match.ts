@@ -2,6 +2,7 @@ import { ZonePower, ZoneName, RoundCondition, SubMatchResult, MatchResult, Tier 
 import { ZONES } from '../engine/constants'
 import { resolveZoneCombat } from '../engine/combat'
 import { distributeZonePower } from '../engine/zones'
+import { applyRoundCondition } from './conditions'
 
 interface Team {
   id: string
@@ -15,13 +16,17 @@ export function simulateSubMatch(
   defenseZones: ZonePower,
   condition: RoundCondition
 ): SubMatchResult {
+  // Apply zone blocking conditions before combat
+  const activeAttackZones = applyRoundCondition(attackZones, condition, 'attack')
+  const activeDefenseZones = applyRoundCondition(defenseZones, condition, 'defense')
+
   const scorers: ZoneName[] = []
   const blockers: ZoneName[] = []
   let hits = 0
 
   ZONES.forEach((zone: ZoneName) => {
-    const attackTier = attackZones[zone] as Tier
-    const defenseTier = defenseZones[zone] as Tier
+    const attackTier = activeAttackZones[zone] as Tier
+    const defenseTier = activeDefenseZones[zone] as Tier
 
     // Skip zones with no attack or defense power
     if (attackTier === 0 && defenseTier === 0) {
@@ -54,11 +59,11 @@ export function simulateMatch(
 
   // Sub-match 1: Home attacks vs Away defends
   const match1Home = simulateSubMatch(homeZones, awayZones, condition)
-  const match1Away: SubMatchResult = { scorers: [], blockers: [], hits: 0 }
+  const match1Away = simulateSubMatch(awayZones, homeZones, condition)
 
   // Sub-match 2: Away attacks vs Home defends
   const match2Away = simulateSubMatch(awayZones, homeZones, condition)
-  const match2Home: SubMatchResult = { scorers: [], blockers: [], hits: 0 }
+  const match2Home = simulateSubMatch(homeZones, awayZones, condition)
 
   // Calculate total hits
   const homeHits = match1Home.hits + match2Home.hits

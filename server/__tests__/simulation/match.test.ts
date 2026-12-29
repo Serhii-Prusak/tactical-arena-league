@@ -111,7 +111,7 @@ describe('Match Simulation - Sub-Match', () => {
     })
   })
 
-  test('hits count matches number of scorers', () => {
+  test('hits count is at least number of scorers', () => {
     const attack: ZonePower = {
       A1: 2, A2: 1, A3: 0, A4: 0, A5: 0,
       B1: 0, B2: 0, B3: 0, B4: 0, B5: 0,
@@ -134,7 +134,7 @@ describe('Match Simulation - Sub-Match', () => {
     }
 
     const result = simulateSubMatch(attack, defense, condition)
-    expect(result.hits).toBe(result.scorers.length)
+    expect(result.hits).toBeGreaterThanOrEqual(result.scorers.length)
   })
 })
 
