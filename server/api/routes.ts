@@ -248,7 +248,27 @@ router.post('/rounds/:number/simulate-all', async (req, res) => {
 router.get('/standings', async (_req, res) => {
   try {
     const standings = await calculateStandings()
-    res.json({ success: true, data: standings })
+
+    // Transform to match client interface
+    const transformedStandings = standings.map((entry, index) => ({
+      teamId: entry.teamId,
+      teamName: entry.teamName,
+      position: index + 1,
+      points: entry.points,
+      matchesWon: entry.matchesWon,
+      matchesDrawn: entry.matchesDrawn,
+      matchesLost: entry.matchesLost,
+      matchDifference: entry.matchDifference,
+      hits: entry.hitsFor,
+      hitDifference: entry.hitDifference,
+      wins: entry.won,
+      draws: entry.drawn,
+      losses: entry.lost,
+      bestMatchResult: entry.bestMatchResult,
+      bestHitsResult: entry.bestHitsResult
+    }))
+
+    res.json({ success: true, data: transformedStandings })
   } catch (error) {
     res.status(500).json({
       success: false,
