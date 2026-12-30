@@ -10,7 +10,7 @@ datasource db {
 model Team {
   id            String   @id @default(uuid())
   name          String   @unique
-  seasonPoints  Int      @default(20)
+  strength      Int      @default(20)
 
   homeMatches   Match[]  @relation("HomeTeam")
   awayMatches   Match[]  @relation("AwayTeam")

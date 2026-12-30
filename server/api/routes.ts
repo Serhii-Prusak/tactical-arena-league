@@ -253,6 +253,7 @@ router.get('/standings', async (_req, res) => {
     const transformedStandings = standings.map((entry, index) => ({
       teamId: entry.teamId,
       teamName: entry.teamName,
+      teamStrength: entry.teamStrength,
       position: index + 1,
       points: entry.points,
       matchesWon: entry.matchesWon,
