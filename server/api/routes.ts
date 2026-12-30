@@ -310,4 +310,36 @@ router.post('/season/reset', async (_req, res) => {
   }
 })
 
+router.patch('/teams/:id', async (req, res) => {
+  try {
+    const { name } = req.body
+
+    if (!name || typeof name !== 'string' || name.trim().length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'Team name is required and must be a non-empty string'
+      })
+    }
+
+    if (name.trim().length > 50) {
+      return res.status(400).json({
+        success: false,
+        error: 'Team name must be 50 characters or less'
+      })
+    }
+
+    const team = await prisma.team.update({
+      where: { id: req.params.id },
+      data: { name: name.trim() }
+    })
+
+    res.json({ success: true, data: team })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Internal server error'
+    })
+  }
+})
+
 export default router
