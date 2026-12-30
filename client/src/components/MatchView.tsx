@@ -80,7 +80,7 @@ function MatchView() {
     return <div className="text-center p-8 text-gray-600">Match not found</div>
   }
 
-  const hasInterestingZones = (): string | null => {
+  const interestingZonesMessage = (): string | null => {
     if (!match.roundCondition?.effect?.target) {
       return null
     }
@@ -93,6 +93,7 @@ function MatchView() {
 
   const match1Result: SingleMatchResult | null = match.matchLog?.match1 || null
   const match2Result: SingleMatchResult | null = match.matchLog?.match2 || null
+  const interestingZones = interestingZonesMessage()
 
   return (
     <div className="max-w-6xl mx-auto">
@@ -115,9 +116,9 @@ function MatchView() {
           </p>
         )}
 
-        {hasInterestingZones() && (
+        {interestingZones && (
           <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4">
-            <span className="text-yellow-800">💡 Interesting: {hasInterestingZones()}</span>
+            <span className="text-yellow-800">💡 Interesting: {interestingZones}</span>
           </div>
         )}
 
