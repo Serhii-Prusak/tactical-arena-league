@@ -99,6 +99,9 @@ export function simulateMatch(
   matchNumber: 1 | 2 = 1,
   existingResult?: MatchResult
 ): MatchResult {
+  // Use base 20 points for zone generation (independent of season standings)
+  const BASE_ZONE_POINTS = 20
+
   // If this is match 2 and we have existing result, use those zones for consistency
   let homeZones: TeamZones
   let awayZones: TeamZones
@@ -108,13 +111,13 @@ export function simulateMatch(
     awayZones = existingResult.awayZones
   } else {
     // Generate fresh zones for match 1
-    homeZones = generateTeamZones(homeTeam.seasonPoints)
-    awayZones = generateTeamZones(awayTeam.seasonPoints)
+    homeZones = generateTeamZones(BASE_ZONE_POINTS)
+    awayZones = generateTeamZones(BASE_ZONE_POINTS)
   }
 
   // Generate new attack/defense zones for this specific match
-  const homeMatchZones = generateTeamZones(homeTeam.seasonPoints)
-  const awayMatchZones = generateTeamZones(awayTeam.seasonPoints)
+  const homeMatchZones = generateTeamZones(BASE_ZONE_POINTS)
+  const awayMatchZones = generateTeamZones(BASE_ZONE_POINTS)
 
   const singleMatch = simulateSingleMatch(homeMatchZones, awayMatchZones, condition)
 
