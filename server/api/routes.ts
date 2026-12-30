@@ -30,7 +30,17 @@ router.get('/season', async (_req, res) => {
         error: 'No active season found'
       })
     }
-    res.json({ success: true, data: season })
+
+    // Calculate actual current round based on match status
+    const currentRound = await getCurrentRound()
+
+    res.json({
+      success: true,
+      data: {
+        ...season,
+        currentRound // Override with calculated value
+      }
+    })
   } catch (error) {
     res.status(500).json({
       success: false,
