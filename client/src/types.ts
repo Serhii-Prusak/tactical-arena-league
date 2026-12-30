@@ -104,6 +104,8 @@ export interface StandingsEntry {
   wins: number
   draws: number
   losses: number
+  bestMatchResult: string
+  bestHitsResult: string
 }
 
 export interface ApiResponse<T> {
