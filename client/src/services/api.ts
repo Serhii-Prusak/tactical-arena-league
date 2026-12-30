@@ -78,3 +78,9 @@ export async function simulateAllMatches(roundNumber: number): Promise<MatchResu
 export async function fetchStandings(): Promise<StandingsEntry[]> {
   return request<StandingsEntry[]>('/standings')
 }
+
+export async function resetSeason(): Promise<Season> {
+  return request<Season>('/season/reset', {
+    method: 'POST',
+  })
+}

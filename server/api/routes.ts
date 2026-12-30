@@ -30,7 +30,17 @@ router.get('/season', async (_req, res) => {
         error: 'No active season found'
       })
     }
-    res.json({ success: true, data: season })
+
+    // Calculate actual current round based on match status
+    const currentRound = await getCurrentRound()
+
+    res.json({
+      success: true,
+      data: {
+        ...season,
+        currentRound // Override with calculated value
+      }
+    })
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -239,6 +249,39 @@ router.get('/standings', async (_req, res) => {
   try {
     const standings = await calculateStandings()
     res.json({ success: true, data: standings })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Internal server error'
+    })
+  }
+})
+
+router.post('/season/reset', async (_req, res) => {
+  try {
+    // Delete all matches
+    await prisma.match.deleteMany({})
+
+    // Delete current season
+    await prisma.season.deleteMany({})
+
+    // Get all teams
+    const teams = await prisma.team.findMany()
+
+    // Reset team points
+    await prisma.team.updateMany({
+      data: { seasonPoints: 0 }
+    })
+
+    // Create new season with fresh schedule
+    const { initializeSeason } = await import('../simulation/season')
+    const season = await initializeSeason(teams)
+
+    res.json({
+      success: true,
+      data: season,
+      message: 'Season 2 initialized successfully'
+    })
   } catch (error) {
     res.status(500).json({
       success: false,

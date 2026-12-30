@@ -1,22 +1,28 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchStandings } from '../services/api'
-import type { StandingsEntry } from '../types'
+import { fetchStandings, fetchSeason, resetSeason } from '../services/api'
+import type { StandingsEntry, Season } from '../types'
 
 function LeagueTable() {
   const navigate = useNavigate()
   const [standings, setStandings] = useState<StandingsEntry[]>([])
+  const [season, setSeason] = useState<Season | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [resetting, setResetting] = useState(false)
 
   useEffect(() => {
-    const loadStandings = async () => {
+    const loadData = async () => {
       setLoading(true)
       setError(null)
 
       try {
-        const data = await fetchStandings()
-        setStandings(data)
+        const [standingsData, seasonData] = await Promise.all([
+          fetchStandings(),
+          fetchSeason(),
+        ])
+        setStandings(standingsData)
+        setSeason(seasonData)
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load standings'
         setError(message)
@@ -25,8 +31,27 @@ function LeagueTable() {
       }
     }
 
-    loadStandings()
+    loadData()
   }, [])
+
+  const handleResetSeason = async () => {
+    if (!confirm('Start Season 2? This will reset all matches and standings.')) {
+      return
+    }
+
+    setResetting(true)
+    setError(null)
+
+    try {
+      await resetSeason()
+      navigate('/round/1')
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to reset season'
+      setError(message)
+    } finally {
+      setResetting(false)
+    }
+  }
 
   if (loading) {
     return <div className="text-center p-8">Loading standings...</div>
@@ -36,17 +61,33 @@ function LeagueTable() {
     return <div className="text-center p-8 text-red-600">Error: {error}</div>
   }
 
+  const currentRound = season?.currentRound || 1
+
+  // Check if all rounds are complete (current round is 15 and no unplayed matches exist)
+  const allRoundsComplete = currentRound === 15
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">League Standings</h2>
-          <button
-            onClick={() => navigate('/round/1')}
-            className="text-blue-600 hover:underline"
-          >
-            Back to Rounds
-          </button>
+          <div className="flex gap-3">
+            <button
+              onClick={() => navigate(`/round/${currentRound}`)}
+              className="text-blue-600 hover:underline"
+            >
+              Back to Round {currentRound}
+            </button>
+            {allRoundsComplete && (
+              <button
+                onClick={handleResetSeason}
+                disabled={resetting}
+                className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                {resetting ? 'Resetting...' : 'Start Season 2'}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="overflow-x-auto">

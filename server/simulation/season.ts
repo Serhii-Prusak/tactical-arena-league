@@ -55,9 +55,20 @@ export async function initializeSeason(teams: Team[]) {
 }
 
 export async function getCurrentRound(): Promise<number> {
-  const season = await prisma.season.findFirst()
-  if (!season) throw new Error('No active season found')
-  return season.currentRound
+  // Find the first round with unplayed matches
+  for (let round = 1; round <= 15; round++) {
+    const matches = await prisma.match.findMany({
+      where: { roundNumber: round }
+    })
+
+    const hasUnplayed = matches.some(m => !m.played)
+    if (hasUnplayed) {
+      return round
+    }
+  }
+
+  // If all rounds are complete, return the last round
+  return 15
 }
 
 export async function advanceToNextRound(): Promise<void> {
