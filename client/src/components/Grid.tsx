@@ -33,6 +33,14 @@ function Grid({ zonePower, type, condition }: GridProps) {
     ['D1', 'D2', 'D3', 'D4', 'D5'],
   ]
 
+  if (!zonePower) {
+    return (
+      <div className="inline-block p-2 bg-gray-50 rounded-lg">
+        <div className="text-sm text-gray-500">No zone data</div>
+      </div>
+    )
+  }
+
   return (
     <div className="inline-block p-2 bg-gray-50 rounded-lg">
       <div className="text-sm font-semibold mb-2 text-center text-gray-700">

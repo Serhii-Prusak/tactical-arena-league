@@ -95,6 +95,16 @@ function MatchView() {
   const match2Result: SingleMatchResult | null = match.matchLog?.match2 || null
   const interestingZones = interestingZonesMessage()
 
+  // Debug logging
+  if (match1Result) {
+    console.log('Match1 zones:', {
+      homeAttack: match1Result.homeAttackZones,
+      homeDefense: match1Result.homeDefenseZones,
+      awayAttack: match1Result.awayAttackZones,
+      awayDefense: match1Result.awayDefenseZones
+    })
+  }
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
