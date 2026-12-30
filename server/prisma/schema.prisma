@@ -28,6 +28,9 @@ model Match {
   awayTeamId      String
   awayTeam        Team     @relation("AwayTeam", fields: [awayTeamId], references: [id], onDelete: Cascade)
 
+  seasonId        String
+  season          Season   @relation(fields: [seasonId], references: [id], onDelete: Cascade)
+
   homePoints      Float    @default(0)
   awayPoints      Float    @default(0)
 
@@ -50,12 +53,21 @@ model Match {
 
   @@index([roundNumber])
   @@index([played])
+  @@index([seasonId])
 }
 
 model Season {
   id              String   @id @default(uuid())
+  seasonNumber    Int      @default(1)
   currentRound    Int      @default(1)
   totalRounds     Int      @default(15)
+  completed       Boolean  @default(false)
+  completedAt     DateTime?
+
+  matches         Match[]
 
   createdAt       DateTime @default(now())
+
+  @@index([seasonNumber])
+  @@index([completed])
 }

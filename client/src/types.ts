@@ -68,7 +68,10 @@ export interface Team {
 
 export interface Season {
   id: string
+  seasonNumber: number
   currentRound: number
+  completed?: boolean
+  completedAt?: string
 }
 
 export interface Match {
@@ -114,4 +117,44 @@ export interface ApiResponse<T> {
   success: boolean
   data?: T
   error?: string
+}
+
+interface StatBlock {
+  played: number
+  wins: number
+  draws: number
+  losses: number
+  points: number
+  hitsFor: number
+  hitsAgainst: number
+  hitDifference: number
+}
+
+export interface TeamStats {
+  team: Team
+  overall: StatBlock
+  home: StatBlock
+  away: StatBlock
+  form: ('W' | 'D' | 'L')[]
+  recentMatches: {
+    id: string
+    roundNumber: number
+    opponent: Team
+    isHome: boolean
+    teamPoints: number
+    opponentPoints: number
+    teamHits: number
+    opponentHits: number
+    result: 'W' | 'D' | 'L'
+  }[]
+  seasonStats: {
+    season: {
+      id: string
+      seasonNumber: number
+      completed: boolean
+    }
+    overall: StatBlock
+    home: StatBlock
+    away: StatBlock
+  }[]
 }

@@ -46,7 +46,8 @@ export async function initializeSeason(teams: Team[]) {
   const matchData = matchPairings.map((pairing, index) => ({
     roundNumber: Math.floor(index / 8) + 1,
     homeTeamId: pairing.homeTeamId,
-    awayTeamId: pairing.awayTeamId
+    awayTeamId: pairing.awayTeamId,
+    seasonId: season.id
   }))
 
   await prisma.match.createMany({ data: matchData })

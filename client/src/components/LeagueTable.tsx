@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchStandings, fetchSeason, resetSeason, updateTeamName, updateTeamStrength } from '../services/api'
+import { fetchStandings, fetchSeason, resetSeason } from '../services/api'
 import type { StandingsEntry, Season } from '../types'
 
 function LeagueTable() {
@@ -10,12 +10,6 @@ function LeagueTable() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [resetting, setResetting] = useState(false)
-  const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
-  const [editingName, setEditingName] = useState('')
-  const [savingTeamId, setSavingTeamId] = useState<string | null>(null)
-  const [editingStrengthTeamId, setEditingStrengthTeamId] = useState<string | null>(null)
-  const [editingStrength, setEditingStrength] = useState('')
-  const [savingStrengthTeamId, setSavingStrengthTeamId] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
@@ -41,7 +35,8 @@ function LeagueTable() {
   }, [])
 
   const handleResetSeason = async () => {
-    if (!confirm('Start Season 2? This will reset all matches and standings.')) {
+    const nextSeason = (season?.seasonNumber || 1) + 1
+    if (!confirm(`Start Season ${nextSeason}? This will reset all matches and standings.`)) {
       return
     }
 
@@ -56,83 +51,6 @@ function LeagueTable() {
       setError(message)
     } finally {
       setResetting(false)
-    }
-  }
-
-  const handleEditClick = (teamId: string, teamName: string) => {
-    setEditingTeamId(teamId)
-    setEditingName(teamName)
-  }
-
-  const handleCancelEdit = () => {
-    setEditingTeamId(null)
-    setEditingName('')
-  }
-
-  const handleSaveEdit = async (teamId: string) => {
-    if (!editingName.trim()) {
-      return
-    }
-
-    setSavingTeamId(teamId)
-    setError(null)
-
-    try {
-      await updateTeamName(teamId, editingName.trim())
-      setEditingTeamId(null)
-      setEditingName('')
-
-      // Reload standings
-      const [standingsData, seasonData] = await Promise.all([
-        fetchStandings(),
-        fetchSeason(),
-      ])
-      setStandings(standingsData)
-      setSeason(seasonData)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update team name'
-      setError(message)
-    } finally {
-      setSavingTeamId(null)
-    }
-  }
-
-  const handleStrengthEditClick = (teamId: string, strength: number) => {
-    setEditingStrengthTeamId(teamId)
-    setEditingStrength(String(strength))
-  }
-
-  const handleCancelStrengthEdit = () => {
-    setEditingStrengthTeamId(null)
-    setEditingStrength('')
-  }
-
-  const handleSaveStrength = async (teamId: string) => {
-    const strengthValue = Number(editingStrength)
-    if (isNaN(strengthValue) || strengthValue < 15 || strengthValue > 25) {
-      return
-    }
-
-    setSavingStrengthTeamId(teamId)
-    setError(null)
-
-    try {
-      await updateTeamStrength(teamId, strengthValue)
-      setEditingStrengthTeamId(null)
-      setEditingStrength('')
-
-      // Reload standings
-      const [standingsData, seasonData] = await Promise.all([
-        fetchStandings(),
-        fetchSeason(),
-      ])
-      setStandings(standingsData)
-      setSeason(seasonData)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to update team strength'
-      setError(message)
-    } finally {
-      setSavingStrengthTeamId(null)
     }
   }
 
@@ -153,7 +71,10 @@ function LeagueTable() {
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold">League Standings</h2>
+          <h2 className="text-2xl font-bold">
+            League Standings
+            {season && <span className="text-lg text-gray-600 ml-2">(Season {season.seasonNumber})</span>}
+          </h2>
           <div className="flex gap-3">
             <button
               onClick={() => navigate(`/round/${currentRound}`)}
@@ -167,7 +88,7 @@ function LeagueTable() {
                 disabled={resetting}
                 className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
-                {resetting ? 'Resetting...' : 'Start Season 2'}
+                {resetting ? 'Resetting...' : `Start Season ${(season?.seasonNumber || 1) + 1}`}
               </button>
             )}
           </div>
@@ -205,88 +126,15 @@ function LeagueTable() {
                   <tr key={entry.teamId} className={`border-b border-gray-200 ${rowClass}`}>
                     <td className="p-3 font-medium">{entry.position}</td>
                     <td className="p-3 font-medium">
-                      {editingTeamId === entry.teamId ? (
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="text"
-                            value={editingName}
-                            onChange={(e) => setEditingName(e.target.value)}
-                            className="border border-gray-300 rounded px-2 py-1 text-sm"
-                            maxLength={50}
-                            autoFocus
-                          />
-                          <button
-                            onClick={() => handleSaveEdit(entry.teamId)}
-                            disabled={savingTeamId === entry.teamId || !editingName.trim()}
-                            className="px-2 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:bg-gray-400"
-                          >
-                            {savingTeamId === entry.teamId ? 'Saving...' : 'Save'}
-                          </button>
-                          <button
-                            onClick={handleCancelEdit}
-                            disabled={savingTeamId === entry.teamId}
-                            className="px-2 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600 disabled:bg-gray-400"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-2">
-                          <span>{entry.teamName}</span>
-                          <button
-                            onClick={() => handleEditClick(entry.teamId, entry.teamName)}
-                            className="text-blue-600 hover:text-blue-800 text-xs"
-                            title="Edit team name"
-                          >
-                            ✏️
-                          </button>
-                        </div>
-                      )}
+                      <button
+                        onClick={() => navigate(`/team/${entry.teamId}`)}
+                        className="text-blue-600 hover:underline font-medium"
+                      >
+                        {entry.teamName}
+                      </button>
                     </td>
                     <td className="p-3 text-center font-semibold text-orange-600">
-                      {editingStrengthTeamId === entry.teamId ? (
-                        <div className="flex items-center justify-center gap-2">
-                          <input
-                            type="number"
-                            value={editingStrength}
-                            onChange={(e) => setEditingStrength(e.target.value)}
-                            className="border border-gray-300 rounded px-2 py-1 text-sm w-16 text-center"
-                            min={15}
-                            max={25}
-                            autoFocus
-                          />
-                          <button
-                            onClick={() => handleSaveStrength(entry.teamId)}
-                            disabled={
-                              savingStrengthTeamId === entry.teamId ||
-                              isNaN(Number(editingStrength)) ||
-                              Number(editingStrength) < 15 ||
-                              Number(editingStrength) > 25
-                            }
-                            className="px-2 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:bg-gray-400"
-                          >
-                            {savingStrengthTeamId === entry.teamId ? '...' : '✓'}
-                          </button>
-                          <button
-                            onClick={handleCancelStrengthEdit}
-                            disabled={savingStrengthTeamId === entry.teamId}
-                            className="px-2 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600 disabled:bg-gray-400"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center gap-2">
-                          <span>{entry.teamStrength}</span>
-                          <button
-                            onClick={() => handleStrengthEditClick(entry.teamId, entry.teamStrength)}
-                            className="text-blue-600 hover:text-blue-800 text-xs"
-                            title="Edit team strength"
-                          >
-                            ✏️
-                          </button>
-                        </div>
-                      )}
+                      {entry.teamStrength}
                     </td>
                     <td className="p-3 text-center font-semibold">{entry.points}</td>
                     <td className="p-3 text-center text-sm text-gray-600">
