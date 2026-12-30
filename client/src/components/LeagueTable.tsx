@@ -1,22 +1,27 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchStandings } from '../services/api'
-import type { StandingsEntry } from '../types'
+import { fetchStandings, fetchSeason } from '../services/api'
+import type { StandingsEntry, Season } from '../types'
 
 function LeagueTable() {
   const navigate = useNavigate()
   const [standings, setStandings] = useState<StandingsEntry[]>([])
+  const [season, setSeason] = useState<Season | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    const loadStandings = async () => {
+    const loadData = async () => {
       setLoading(true)
       setError(null)
 
       try {
-        const data = await fetchStandings()
-        setStandings(data)
+        const [standingsData, seasonData] = await Promise.all([
+          fetchStandings(),
+          fetchSeason(),
+        ])
+        setStandings(standingsData)
+        setSeason(seasonData)
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load standings'
         setError(message)
@@ -25,7 +30,7 @@ function LeagueTable() {
       }
     }
 
-    loadStandings()
+    loadData()
   }, [])
 
   if (loading) {
@@ -36,16 +41,18 @@ function LeagueTable() {
     return <div className="text-center p-8 text-red-600">Error: {error}</div>
   }
 
+  const currentRound = season?.currentRound || 1
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-2xl font-bold">League Standings</h2>
           <button
-            onClick={() => navigate('/round/1')}
+            onClick={() => navigate(`/round/${currentRound}`)}
             className="text-blue-600 hover:underline"
           >
-            Back to Rounds
+            Back to Round {currentRound}
           </button>
         </div>
 
