@@ -1,7 +1,7 @@
-import { ZonePower, ZoneName, RoundCondition, SubMatchResult, MatchResult, Tier } from '../shared/types'
+import { ZonePower, ZoneName, RoundCondition, SubMatchResult, MatchResult, Tier, SingleMatchResult, TeamZones } from '../shared/types'
 import { ZONES } from '../engine/constants'
 import { resolveZoneCombat } from '../engine/combat'
-import { distributeZonePower } from '../engine/zones'
+import { generateTeamZones } from '../engine/zones'
 import { applyRoundCondition } from './conditions'
 
 interface Team {
@@ -11,7 +11,7 @@ interface Team {
   createdAt: Date
 }
 
-export function simulateSubMatch(
+function simulateSubMatch(
   attackZones: ZonePower,
   defenseZones: ZonePower,
   condition: RoundCondition
@@ -48,28 +48,20 @@ export function simulateSubMatch(
   return { scorers, blockers, hits }
 }
 
-export function simulateMatch(
-  homeTeam: Team,
-  awayTeam: Team,
+function simulateSingleMatch(
+  homeZones: TeamZones,
+  awayZones: TeamZones,
   condition: RoundCondition
-): MatchResult {
-  // Distribute zone power with home advantage
-  const homeZones = distributeZonePower(homeTeam.seasonPoints)
-  const awayZones = distributeZonePower(awayTeam.seasonPoints)
+): SingleMatchResult {
+  // Home attacks vs Away defends
+  const homeAttack = simulateSubMatch(homeZones.attack, awayZones.defense, condition)
+  // Away attacks vs Home defends
+  const awayAttack = simulateSubMatch(awayZones.attack, homeZones.defense, condition)
 
-  // Sub-match 1: Home attacks vs Away defends
-  const match1Home = simulateSubMatch(homeZones, awayZones, condition)
-  const match1Away = simulateSubMatch(awayZones, homeZones, condition)
+  const homeHits = homeAttack.hits
+  const awayHits = awayAttack.hits
 
-  // Sub-match 2: Away attacks vs Home defends
-  const match2Away = simulateSubMatch(awayZones, homeZones, condition)
-  const match2Home = simulateSubMatch(homeZones, awayZones, condition)
-
-  // Calculate total hits
-  const homeHits = match1Home.hits + match2Home.hits
-  const awayHits = match1Away.hits + match2Away.hits
-
-  // Determine match points
+  // Determine single match points
   let homePoints = 0
   let awayPoints = 0
 
@@ -89,16 +81,75 @@ export function simulateMatch(
     awayPoints,
     homeHits,
     awayHits,
-    homeZones,
-    awayZones,
+    homeAttackZones: homeZones.attack,
+    homeDefenseZones: homeZones.defense,
+    awayAttackZones: awayZones.attack,
+    awayDefenseZones: awayZones.defense,
     matchLog: {
-      match1: {
-        home: match1Home,
-        away: match1Away
-      },
-      match2: {
-        home: match2Home,
-        away: match2Away
+      home: homeAttack,
+      away: awayAttack
+    }
+  }
+}
+
+export function simulateMatch(
+  homeTeam: Team,
+  awayTeam: Team,
+  condition: RoundCondition,
+  matchNumber: 1 | 2 = 1,
+  existingResult?: MatchResult
+): MatchResult {
+  // If this is match 2 and we have existing result, use those zones for consistency
+  let homeZones: TeamZones
+  let awayZones: TeamZones
+
+  if (matchNumber === 2 && existingResult) {
+    homeZones = existingResult.homeZones
+    awayZones = existingResult.awayZones
+  } else {
+    // Generate fresh zones for match 1
+    homeZones = generateTeamZones(homeTeam.seasonPoints)
+    awayZones = generateTeamZones(awayTeam.seasonPoints)
+  }
+
+  // Generate new attack/defense zones for this specific match
+  const homeMatchZones = generateTeamZones(homeTeam.seasonPoints)
+  const awayMatchZones = generateTeamZones(awayTeam.seasonPoints)
+
+  const singleMatch = simulateSingleMatch(homeMatchZones, awayMatchZones, condition)
+
+  if (matchNumber === 1) {
+    // First match - return initial result
+    return {
+      homePoints: singleMatch.homePoints,
+      awayPoints: singleMatch.awayPoints,
+      homeHits: singleMatch.homeHits,
+      awayHits: singleMatch.awayHits,
+      homeZones: homeMatchZones,
+      awayZones: awayMatchZones,
+      matchLog: {
+        match1: singleMatch
+      }
+    }
+  } else {
+    // Second match - aggregate with first match
+    const match1 = existingResult!.matchLog.match1!
+
+    const totalHomePoints = match1.homePoints + singleMatch.homePoints
+    const totalAwayPoints = match1.awayPoints + singleMatch.awayPoints
+    const totalHomeHits = match1.homeHits + singleMatch.homeHits
+    const totalAwayHits = match1.awayHits + singleMatch.awayHits
+
+    return {
+      homePoints: totalHomePoints,
+      awayPoints: totalAwayPoints,
+      homeHits: totalHomeHits,
+      awayHits: totalAwayHits,
+      homeZones: homeMatchZones,
+      awayZones: awayMatchZones,
+      matchLog: {
+        match1,
+        match2: singleMatch
       }
     }
   }

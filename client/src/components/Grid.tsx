@@ -17,7 +17,7 @@ function getTierColor(tier: Tier, type: 'attack' | 'defense'): string {
 }
 
 function isZoneBlocked(zone: ZoneName, condition?: RoundCondition): boolean {
-  if (!condition) return false
+  if (!condition?.effect) return false
   const { type, target } = condition.effect
   if (type === 'block_zone' || type === 'block_zones') {
     return target?.includes(zone) ?? false

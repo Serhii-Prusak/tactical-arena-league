@@ -16,7 +16,7 @@ vi.mock('react-router-dom', async () => {
 
 const mockMatch: Match = {
   id: '1',
-  round: 1,
+  roundNumber: 1,
   homeTeamId: 'h1',
   awayTeamId: 'a1',
   homeTeam: { id: 'h1', name: 'Home Team' },
