@@ -138,6 +138,15 @@ router.post('/matches/:id/simulate', async (req, res) => {
       })
     }
 
+    // Check if this match is in the current round
+    const currentRound = await getCurrentRound()
+    if (match.roundNumber > currentRound) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot simulate future round matches. Current round is ${currentRound}, this match is round ${match.roundNumber}`
+      })
+    }
+
     const result = await simulateMatch(match.id)
     res.json({ success: true, data: result })
   } catch (error) {
@@ -165,6 +174,15 @@ router.post('/matches/:id/simulate-match-1', async (req, res) => {
       return res.status(400).json({
         success: false,
         error: 'Match 1 already played'
+      })
+    }
+
+    // Check if this match is in the current round
+    const currentRound = await getCurrentRound()
+    if (match.roundNumber > currentRound) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot simulate future round matches. Current round is ${currentRound}, this match is round ${match.roundNumber}`
       })
     }
 
@@ -205,6 +223,15 @@ router.post('/matches/:id/simulate-match-2', async (req, res) => {
       })
     }
 
+    // Check if this match is in the current round
+    const currentRound = await getCurrentRound()
+    if (match.roundNumber > currentRound) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot simulate future round matches. Current round is ${currentRound}, this match is round ${match.roundNumber}`
+      })
+    }
+
     const result = await simulateMatchTwo(match.id)
     res.json({ success: true, data: result })
   } catch (error) {
@@ -222,6 +249,15 @@ router.post('/rounds/:number/simulate-all', async (req, res) => {
       return res.status(400).json({
         success: false,
         error: 'Invalid round number'
+      })
+    }
+
+    // Check if this is the current round
+    const currentRound = await getCurrentRound()
+    if (roundNumber > currentRound) {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot simulate future rounds. Current round is ${currentRound}`
       })
     }
 
@@ -384,6 +420,193 @@ router.patch('/teams/:id', async (req, res) => {
     })
 
     res.json({ success: true, data: team })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Internal server error'
+    })
+  }
+})
+
+router.get('/teams/:id/stats', async (req, res) => {
+  try {
+    const team = await prisma.team.findUnique({
+      where: { id: req.params.id }
+    })
+
+    if (!team) {
+      return res.status(404).json({
+        success: false,
+        error: 'Team not found'
+      })
+    }
+
+    // Get all seasons
+    const seasons = await prisma.season.findMany({
+      orderBy: { seasonNumber: 'desc' }
+    })
+
+    // For each season, calculate stats
+    const seasonStats = await Promise.all(
+      seasons.map(async (season) => {
+        // Get matches for this specific season
+        const matches = await prisma.match.findMany({
+          where: {
+            seasonId: season.id,
+            played: true,
+            OR: [
+              { homeTeamId: req.params.id },
+              { awayTeamId: req.params.id }
+            ]
+          },
+          include: {
+            homeTeam: true,
+            awayTeam: true
+          }
+        })
+
+        let wins = 0, draws = 0, losses = 0
+        let homeWins = 0, homeDraws = 0, homeLosses = 0
+        let awayWins = 0, awayDraws = 0, awayLosses = 0
+        let totalHitsFor = 0, totalHitsAgainst = 0
+        let homeHitsFor = 0, homeHitsAgainst = 0
+        let awayHitsFor = 0, awayHitsAgainst = 0
+
+        matches.forEach(match => {
+          const isHome = match.homeTeamId === req.params.id
+          const teamPoints = isHome ? match.homePoints : match.awayPoints
+          const opponentPoints = isHome ? match.awayPoints : match.homePoints
+          const teamHits = (isHome ? match.homeHits : match.awayHits) || 0
+          const opponentHits = (isHome ? match.awayHits : match.homeHits) || 0
+
+          totalHitsFor += teamHits
+          totalHitsAgainst += opponentHits
+
+          if (isHome) {
+            homeHitsFor += teamHits
+            homeHitsAgainst += opponentHits
+          } else {
+            awayHitsFor += teamHits
+            awayHitsAgainst += opponentHits
+          }
+
+          if (teamPoints > opponentPoints) {
+            wins++
+            if (isHome) homeWins++
+            else awayWins++
+          } else if (teamPoints < opponentPoints) {
+            losses++
+            if (isHome) homeLosses++
+            else awayLosses++
+          } else {
+            draws++
+            if (isHome) homeDraws++
+            else awayDraws++
+          }
+        })
+
+        return {
+          season: {
+            id: season.id,
+            seasonNumber: season.seasonNumber,
+            completed: season.completed
+          },
+          overall: {
+            played: matches.length,
+            wins,
+            draws,
+            losses,
+            points: wins * 3 + draws,
+            hitsFor: totalHitsFor,
+            hitsAgainst: totalHitsAgainst,
+            hitDifference: totalHitsFor - totalHitsAgainst
+          },
+          home: {
+            played: matches.filter(m => m.homeTeamId === req.params.id).length,
+            wins: homeWins,
+            draws: homeDraws,
+            losses: homeLosses,
+            points: homeWins * 3 + homeDraws,
+            hitsFor: homeHitsFor,
+            hitsAgainst: homeHitsAgainst,
+            hitDifference: homeHitsFor - homeHitsAgainst
+          },
+          away: {
+            played: matches.filter(m => m.awayTeamId === req.params.id).length,
+            wins: awayWins,
+            draws: awayDraws,
+            losses: awayLosses,
+            points: awayWins * 3 + awayDraws,
+            hitsFor: awayHitsFor,
+            hitsAgainst: awayHitsAgainst,
+            hitDifference: awayHitsFor - awayHitsAgainst
+          }
+        }
+      })
+    )
+
+    // Get current season stats (most recent)
+    const currentSeasonStats = seasonStats[0]
+
+    // Get current season for filtering recent matches
+    const currentSeason = seasons.find(s => !s.completed) || seasons[0]
+
+    // Get recent matches for current season
+    const matches = await prisma.match.findMany({
+      where: {
+        seasonId: currentSeason.id,
+        played: true,
+        OR: [
+          { homeTeamId: req.params.id },
+          { awayTeamId: req.params.id }
+        ]
+      },
+      include: {
+        homeTeam: true,
+        awayTeam: true
+      },
+      orderBy: { roundNumber: 'asc' }
+    })
+
+    const recentMatches = matches.slice(-5)
+    const form: string[] = []
+
+    recentMatches.forEach(match => {
+      const isHome = match.homeTeamId === req.params.id
+      const teamPoints = isHome ? match.homePoints : match.awayPoints
+      const opponentPoints = isHome ? match.awayPoints : match.homePoints
+
+      let result: 'W' | 'D' | 'L'
+      if (teamPoints > opponentPoints) result = 'W'
+      else if (teamPoints < opponentPoints) result = 'L'
+      else result = 'D'
+
+      form.push(result)
+    })
+
+    const stats = {
+      team,
+      overall: currentSeasonStats?.overall || {},
+      home: currentSeasonStats?.home || {},
+      away: currentSeasonStats?.away || {},
+      form: form.reverse(),
+      recentMatches: recentMatches.reverse().map(m => ({
+        id: m.id,
+        roundNumber: m.roundNumber,
+        opponent: m.homeTeamId === req.params.id ? m.awayTeam : m.homeTeam,
+        isHome: m.homeTeamId === req.params.id,
+        teamPoints: m.homeTeamId === req.params.id ? m.homePoints : m.awayPoints,
+        opponentPoints: m.homeTeamId === req.params.id ? m.awayPoints : m.homePoints,
+        teamHits: m.homeTeamId === req.params.id ? m.homeHits : m.awayHits,
+        opponentHits: m.homeTeamId === req.params.id ? m.awayHits : m.homeHits,
+        result: m.homeTeamId === req.params.id
+          ? (m.homePoints > m.awayPoints ? 'W' : m.homePoints < m.awayPoints ? 'L' : 'D')
+          : (m.awayPoints > m.homePoints ? 'W' : m.awayPoints < m.homePoints ? 'L' : 'D')
+      })),
+      seasonStats: seasonStats.filter(s => s.overall.played > 0) // Only seasons with matches
+    }
+
+    res.json({ success: true, data: stats })
   } catch (error) {
     res.status(500).json({
       success: false,

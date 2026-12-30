@@ -107,12 +107,10 @@ function RoundView() {
 
   // Check if this round is accessible
   const currentRound = season?.currentRound || 1
-  const isCurrentOrPast = roundNumber <= currentRound
   const isFutureRound = roundNumber > currentRound
-  const hasUnplayedInCurrent = unplayedCount > 0 && roundNumber === currentRound
 
-  // Block future rounds if current round has unplayed matches
-  const isBlocked = isFutureRound && hasUnplayedInCurrent
+  // Block future rounds entirely
+  const isBlocked = isFutureRound
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -131,7 +129,7 @@ function RoundView() {
               <div>
                 <div className="font-bold text-red-900">Round Locked</div>
                 <div className="text-sm text-red-700">
-                  Complete all matches in Round {currentRound} to unlock this round
+                  You cannot view or simulate future rounds. Current round is {currentRound}.
                 </div>
               </div>
             </div>

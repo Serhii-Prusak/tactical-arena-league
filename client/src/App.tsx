@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import RoundView from './components/RoundView'
 import MatchView from './components/MatchView'
 import LeagueTable from './components/LeagueTable'
+import TeamStats from './components/TeamStats'
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
             <Route path="/round/:number" element={<RoundView />} />
             <Route path="/match/:id" element={<MatchView />} />
             <Route path="/standings" element={<LeagueTable />} />
+            <Route path="/team/:teamId" element={<TeamStats />} />
           </Routes>
         </main>
       </div>

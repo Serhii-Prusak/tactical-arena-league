@@ -98,3 +98,7 @@ export async function updateTeamStrength(teamId: string, strength: number): Prom
     body: JSON.stringify({ strength }),
   })
 }
+
+export async function fetchTeamStats(teamId: string): Promise<import('../types').TeamStats> {
+  return request<import('../types').TeamStats>(`/teams/${teamId}/stats`)
+}
