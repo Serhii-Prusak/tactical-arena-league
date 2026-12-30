@@ -91,3 +91,10 @@ export async function updateTeamName(teamId: string, name: string): Promise<Team
     body: JSON.stringify({ name }),
   })
 }
+
+export async function updateTeamStrength(teamId: string, strength: number): Promise<Team> {
+  return request<Team>(`/teams/${teamId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ strength }),
+  })
+}

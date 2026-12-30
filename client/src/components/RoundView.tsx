@@ -1,14 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { fetchRound, fetchSeason } from '../services/api'
+import { fetchRound, fetchSeason, fetchStandings } from '../services/api'
 import { useSimulation } from '../hooks/useSimulation'
-import type { Match, Season } from '../types'
+import type { Match, Season, StandingsEntry } from '../types'
 
 function RoundView() {
   const { number } = useParams<{ number: string }>()
   const navigate = useNavigate()
   const [matches, setMatches] = useState<Match[]>([])
   const [season, setSeason] = useState<Season | null>(null)
+  const [standings, setStandings] = useState<StandingsEntry[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const { isSimulating, error: simError, simulateRound } = useSimulation()
@@ -21,12 +22,14 @@ function RoundView() {
       setError(null)
 
       try {
-        const [matchesData, seasonData] = await Promise.all([
+        const [matchesData, seasonData, standingsData] = await Promise.all([
           fetchRound(roundNumber),
           fetchSeason(),
+          fetchStandings(),
         ])
         setMatches(matchesData)
         setSeason(seasonData)
+        setStandings(standingsData)
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Failed to load round'
         setError(message)
@@ -56,6 +59,51 @@ function RoundView() {
 
   const unplayedCount = matches.filter(m => !m.played).length
   const roundCondition = matches[0]?.roundCondition
+
+  // Helper to get team info from standings
+  const getTeamInfo = (teamId: string) => {
+    const entry = standings.find(s => s.teamId === teamId)
+    return entry ? { position: entry.position, strength: entry.teamStrength } : null
+  }
+
+  // Calculate match quality scores
+  const matchScores = matches.map(match => {
+    const homeInfo = getTeamInfo(match.homeTeamId)
+    const awayInfo = getTeamInfo(match.awayTeamId)
+
+    if (!homeInfo || !awayInfo) {
+      return { matchId: match.id, qualityScore: 0, strengthScore: 0, positionScore: 0 }
+    }
+
+    const totalStrength = homeInfo.strength + awayInfo.strength
+    const totalPosition = homeInfo.position + awayInfo.position
+    const qualityScore = totalStrength - totalPosition
+
+    return {
+      matchId: match.id,
+      qualityScore,
+      strengthScore: totalStrength,
+      positionScore: totalPosition
+    }
+  })
+
+  // Find best matches
+  const maxQuality = Math.max(...matchScores.map(s => s.qualityScore))
+  const maxStrength = Math.max(...matchScores.map(s => s.strengthScore))
+  const minPosition = Math.min(...matchScores.map(s => s.positionScore))
+
+  const getMatchHighlight = (matchId: string) => {
+    const score = matchScores.find(s => s.matchId === matchId)
+    if (!score) return null
+
+    const isTopQuality = score.qualityScore === maxQuality
+    const isTopStrength = score.strengthScore === maxStrength
+    const isTopPosition = score.positionScore === minPosition
+
+    if (isTopQuality) return 'quality'
+    if (isTopStrength || isTopPosition) return 'secondary'
+    return null
+  }
 
   // Check if this round is accessible
   const currentRound = season?.currentRound || 1
@@ -99,30 +147,68 @@ function RoundView() {
 
         <div className="mb-6">
           <h3 className="text-lg font-semibold mb-3">Matches</h3>
+          <div className="mb-3 text-xs text-gray-600">
+            <span className="inline-flex items-center mr-4">
+              <span className="text-yellow-600 font-bold mr-1">⭐</span>
+              Best Match (quality)
+            </span>
+            <span className="inline-flex items-center">
+              <span className="text-blue-600 mr-1">★</span>
+              Featured (strength/position)
+            </span>
+          </div>
           <div className="space-y-2">
             {matches.map(match => {
               const matchDisabled = isBlocked
+              const homeInfo = getTeamInfo(match.homeTeamId)
+              const awayInfo = getTeamInfo(match.awayTeamId)
+              const highlight = getMatchHighlight(match.id)
+
+              let borderClass = 'border'
+              let bgClass = matchDisabled ? 'bg-gray-100' : 'hover:bg-gray-50'
+
+              if (highlight === 'quality') {
+                borderClass = 'border-2 border-yellow-400'
+                bgClass = matchDisabled ? 'bg-yellow-50' : 'bg-yellow-50 hover:bg-yellow-100'
+              } else if (highlight === 'secondary') {
+                borderClass = 'border-2 border-blue-300'
+                bgClass = matchDisabled ? 'bg-blue-50' : 'bg-blue-50 hover:bg-blue-100'
+              }
 
               return (
                 <Link
                   key={match.id}
                   to={matchDisabled ? '#' : `/match/${match.id}`}
-                  className={`block p-3 border rounded transition ${
-                    matchDisabled
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                      : 'hover:bg-gray-50'
+                  className={`block p-3 rounded transition ${borderClass} ${bgClass} ${
+                    matchDisabled ? 'text-gray-400 cursor-not-allowed' : ''
                   }`}
                   onClick={(e) => matchDisabled && e.preventDefault()}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex-1">
+                      {highlight === 'quality' && (
+                        <span className="text-yellow-600 font-bold mr-2" title="Best Match">⭐</span>
+                      )}
+                      {highlight === 'secondary' && (
+                        <span className="text-blue-600 mr-2" title="Featured Match">★</span>
+                      )}
                       <span className={matchDisabled ? 'text-gray-400' : 'font-medium'}>
                         {match.homeTeam.name}
                       </span>
+                      {homeInfo && (
+                        <span className="ml-2 text-xs text-gray-500">
+                          (#{homeInfo.position}, STR {homeInfo.strength})
+                        </span>
+                      )}
                       <span className="mx-2 text-gray-500">vs</span>
                       <span className={matchDisabled ? 'text-gray-400' : 'font-medium'}>
                         {match.awayTeam.name}
                       </span>
+                      {awayInfo && (
+                        <span className="ml-2 text-xs text-gray-500">
+                          (#{awayInfo.position}, STR {awayInfo.strength})
+                        </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-4">
                       {match.played ? (
