@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams, useNavigate } from 'react-router-dom'
 import Grid from './Grid'
 import MatchResultDisplay from './MatchResult'
 import { fetchMatch } from '../services/api'
@@ -8,6 +8,7 @@ import type { Match, MatchResult } from '../types'
 
 function MatchView() {
   const { id } = useParams<{ id: string }>()
+  const navigate = useNavigate()
   const [match, setMatch] = useState<Match | null>(null)
   const [result, setResult] = useState<MatchResult | null>(null)
   const [loading, setLoading] = useState(true)
@@ -22,7 +23,9 @@ function MatchView() {
       setError(null)
 
       try {
+        console.log('Fetching match:', id)
         const data = await fetchMatch(id)
+        console.log('Match data received:', data)
         setMatch(data)
 
         if (data.played && data.matchLog) {
@@ -37,6 +40,7 @@ function MatchView() {
           })
         }
       } catch (err) {
+        console.error('Error loading match:', err)
         const message = err instanceof Error ? err.message : 'Failed to load match'
         setError(message)
       } finally {
@@ -72,6 +76,9 @@ function MatchView() {
   }
 
   const hasInterestingZones = (): string | null => {
+    if (!match.roundCondition?.effect?.target) {
+      return null
+    }
     const blockedZones = match.roundCondition.effect.target
     if (blockedZones && blockedZones.length > 0) {
       return `Blocked zones: ${blockedZones.join(', ')}`
@@ -82,13 +89,21 @@ function MatchView() {
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
+        <button
+          onClick={() => navigate(`/round/${match.roundNumber}`)}
+          className="mb-4 px-4 py-2 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded transition-colors"
+        >
+          ← Back to Round {match.roundNumber}
+        </button>
         <h2 className="text-2xl font-bold mb-4">
           {match.homeTeam.name} vs {match.awayTeam.name}
         </h2>
-        <p className="text-gray-600 mb-2">Round {match.round}</p>
-        <p className="text-gray-700 mb-4">
-          <strong>Condition:</strong> {match.roundCondition.name} - {match.roundCondition.description}
-        </p>
+        <p className="text-gray-600 mb-2">Round {match.roundNumber}</p>
+        {match.roundCondition?.name && (
+          <p className="text-gray-700 mb-4">
+            <strong>Condition:</strong> {match.roundCondition.name} - {match.roundCondition.description}
+          </p>
+        )}
 
         <div className="grid grid-cols-2 gap-6 mb-6">
           <div>

@@ -8,6 +8,11 @@ export type ZonePower = Record<ZoneName, number>
 
 export type Tier = 0 | 1 | 2 | 3
 
+export interface TeamZones {
+  attack: ZonePower
+  defense: ZonePower
+}
+
 export interface RoundCondition {
   id: string
   name: string
@@ -25,15 +30,24 @@ export interface SubMatchResult {
   hits: number
 }
 
+export interface SingleMatchResult {
+  homePoints: number
+  awayPoints: number
+  homeHits: number
+  awayHits: number
+  homeAttackZones: ZonePower
+  homeDefenseZones: ZonePower
+  awayAttackZones: ZonePower
+  awayDefenseZones: ZonePower
+  matchLog: {
+    home: SubMatchResult
+    away: SubMatchResult
+  }
+}
+
 export interface MatchLog {
-  match1: {
-    home: SubMatchResult
-    away: SubMatchResult
-  }
-  match2: {
-    home: SubMatchResult
-    away: SubMatchResult
-  }
+  match1?: SingleMatchResult
+  match2?: SingleMatchResult
 }
 
 export interface MatchResult {
@@ -41,8 +55,8 @@ export interface MatchResult {
   awayPoints: number
   homeHits: number
   awayHits: number
-  homeZones: ZonePower
-  awayZones: ZonePower
+  homeZones: TeamZones
+  awayZones: TeamZones
   matchLog: MatchLog
 }
 
@@ -58,7 +72,7 @@ export interface Season {
 
 export interface Match {
   id: string
-  round: number
+  roundNumber: number
   homeTeamId: string
   awayTeamId: string
   homeTeam: Team
@@ -68,9 +82,11 @@ export interface Match {
   homeHits: number | null
   awayHits: number | null
   played: boolean
+  match1Played: boolean
+  match2Played: boolean
   roundCondition: RoundCondition
-  homeZones: ZonePower
-  awayZones: ZonePower
+  homeZones: TeamZones
+  awayZones: TeamZones
   matchLog: MatchLog | null
 }
 
@@ -79,6 +95,10 @@ export interface StandingsEntry {
   teamName: string
   position: number
   points: number
+  matchesWon: number
+  matchesDrawn: number
+  matchesLost: number
+  matchDifference: number
   hits: number
   hitDifference: number
   wins: number

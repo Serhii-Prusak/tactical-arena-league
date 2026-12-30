@@ -28,3 +28,11 @@ export function distributeZonePower(totalPoints: number): ZonePower {
 
   return distribution
 }
+
+// Generate separate attack and defense distributions
+export function generateTeamZones(totalPoints: number): { attack: ZonePower, defense: ZonePower } {
+  return {
+    attack: distributeZonePower(totalPoints),
+    defense: distributeZonePower(totalPoints)
+  }
+}

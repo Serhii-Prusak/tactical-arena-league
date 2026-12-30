@@ -50,7 +50,14 @@ router.get('/rounds/:number', async (req, res) => {
     }
 
     const matches = await getRoundMatches(roundNumber)
-    res.json({ success: true, data: matches })
+    const parsedMatches = matches.map(match => ({
+      ...match,
+      roundCondition: JSON.parse(match.roundCondition),
+      homeZones: JSON.parse(match.homeZones),
+      awayZones: JSON.parse(match.awayZones),
+      matchLog: match.matchLog ? JSON.parse(match.matchLog) : null
+    }))
+    res.json({ success: true, data: parsedMatches })
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -76,7 +83,16 @@ router.get('/matches/:id', async (req, res) => {
       })
     }
 
-    res.json({ success: true, data: match })
+    res.json({
+      success: true,
+      data: {
+        ...match,
+        roundCondition: JSON.parse(match.roundCondition),
+        homeZones: JSON.parse(match.homeZones),
+        awayZones: JSON.parse(match.awayZones),
+        matchLog: match.matchLog ? JSON.parse(match.matchLog) : null
+      }
+    })
   } catch (error) {
     res.status(500).json({
       success: false,

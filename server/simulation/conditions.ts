@@ -76,6 +76,11 @@ export function applyRoundCondition(
   condition: RoundCondition,
   side: 'attack' | 'defense'
 ): ZonePower {
+  // If no valid condition effect, return unchanged
+  if (!condition?.effect) {
+    return zonePower
+  }
+
   const result = { ...zonePower }
 
   if (condition.effect.type === 'block_zone' || condition.effect.type === 'block_zones') {

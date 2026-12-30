@@ -48,9 +48,34 @@ export async function simulateMatch(matchId: string) {
   if (!match) throw new Error('Match not found')
   if (match.played) throw new Error('Match already played')
 
-  const condition: RoundCondition = match.roundCondition
-    ? JSON.parse(match.roundCondition)
-    : {}
+  console.log('Raw roundCondition from DB:', match.roundCondition)
+
+  let condition: RoundCondition
+  try {
+    const parsed = match.roundCondition ? JSON.parse(match.roundCondition) : null
+    // Check if parsed condition has the required structure
+    if (parsed && parsed.effect && parsed.name) {
+      condition = parsed
+    } else {
+      // Create a valid default condition
+      condition = {
+        id: 'none',
+        name: 'No Condition',
+        description: 'Normal match',
+        effect: { type: 'block_zone', target: [] }
+      }
+    }
+  } catch (e) {
+    // If parsing fails, use default
+    condition = {
+      id: 'none',
+      name: 'No Condition',
+      description: 'Normal match',
+      effect: { type: 'block_zone', target: [] }
+    }
+  }
+
+  console.log('Final condition:', condition)
 
   const result = simulateMatchCore(match.homeTeam, match.awayTeam, condition)
 
@@ -64,6 +89,7 @@ export async function simulateMatch(matchId: string) {
       homeZones: JSON.stringify(result.homeZones),
       awayZones: JSON.stringify(result.awayZones),
       matchLog: JSON.stringify(result.matchLog),
+      roundCondition: JSON.stringify(condition),
       played: true,
       playedAt: new Date()
     }
