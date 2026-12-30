@@ -63,6 +63,9 @@ function LeagueTable() {
 
   const currentRound = season?.currentRound || 1
 
+  // Check if all rounds are complete (current round is 15 and no unplayed matches exist)
+  const allRoundsComplete = currentRound === 15
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
@@ -75,13 +78,15 @@ function LeagueTable() {
             >
               Back to Round {currentRound}
             </button>
-            <button
-              onClick={handleResetSeason}
-              disabled={resetting}
-              className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-            >
-              {resetting ? 'Resetting...' : 'Start Season 2'}
-            </button>
+            {allRoundsComplete && (
+              <button
+                onClick={handleResetSeason}
+                disabled={resetting}
+                className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
+              >
+                {resetting ? 'Resetting...' : 'Start Season 2'}
+              </button>
+            )}
           </div>
         </div>
 
