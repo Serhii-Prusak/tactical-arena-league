@@ -11,6 +11,7 @@ const mockStandings: StandingsEntry[] = [
   {
     teamId: '1',
     teamName: 'Team A',
+    teamStrength: 25,
     position: 1,
     points: 9,
     matchesWon: 6,
@@ -28,6 +29,7 @@ const mockStandings: StandingsEntry[] = [
   {
     teamId: '2',
     teamName: 'Team B',
+    teamStrength: 20,
     position: 2,
     points: 6,
     matchesWon: 4,
@@ -45,6 +47,7 @@ const mockStandings: StandingsEntry[] = [
   {
     teamId: '3',
     teamName: 'Team C',
+    teamStrength: 15,
     position: 3,
     points: 3,
     matchesWon: 2,

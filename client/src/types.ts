@@ -63,6 +63,7 @@ export interface MatchResult {
 export interface Team {
   id: string
   name: string
+  strength?: number
 }
 
 export interface Season {
@@ -93,6 +94,7 @@ export interface Match {
 export interface StandingsEntry {
   teamId: string
   teamName: string
+  teamStrength: number
   position: number
   points: number
   matchesWon: number

@@ -253,6 +253,7 @@ router.get('/standings', async (_req, res) => {
     const transformedStandings = standings.map((entry, index) => ({
       teamId: entry.teamId,
       teamName: entry.teamName,
+      teamStrength: entry.teamStrength,
       position: index + 1,
       points: entry.points,
       matchesWon: entry.matchesWon,
@@ -312,25 +313,58 @@ router.post('/season/reset', async (_req, res) => {
 
 router.patch('/teams/:id', async (req, res) => {
   try {
-    const { name } = req.body
+    const { name, strength } = req.body
+    const updateData: { name?: string; strength?: number } = {}
 
-    if (!name || typeof name !== 'string' || name.trim().length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Team name is required and must be a non-empty string'
-      })
+    // Validate name if provided
+    if (name !== undefined) {
+      if (typeof name !== 'string' || name.trim().length === 0) {
+        return res.status(400).json({
+          success: false,
+          error: 'Team name must be a non-empty string'
+        })
+      }
+
+      if (name.trim().length > 50) {
+        return res.status(400).json({
+          success: false,
+          error: 'Team name must be 50 characters or less'
+        })
+      }
+
+      updateData.name = name.trim()
     }
 
-    if (name.trim().length > 50) {
+    // Validate strength if provided
+    if (strength !== undefined) {
+      if (typeof strength !== 'number' || !Number.isInteger(strength)) {
+        return res.status(400).json({
+          success: false,
+          error: 'Team strength must be an integer'
+        })
+      }
+
+      if (strength < 15 || strength > 25) {
+        return res.status(400).json({
+          success: false,
+          error: 'Team strength must be between 15 and 25'
+        })
+      }
+
+      updateData.strength = strength
+    }
+
+    // At least one field must be provided
+    if (Object.keys(updateData).length === 0) {
       return res.status(400).json({
         success: false,
-        error: 'Team name must be 50 characters or less'
+        error: 'At least one field (name or strength) must be provided'
       })
     }
 
     const team = await prisma.team.update({
       where: { id: req.params.id },
-      data: { name: name.trim() }
+      data: updateData
     })
 
     res.json({ success: true, data: team })

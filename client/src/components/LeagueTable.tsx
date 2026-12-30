@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { fetchStandings, fetchSeason, resetSeason, updateTeamName } from '../services/api'
+import { fetchStandings, fetchSeason, resetSeason, updateTeamName, updateTeamStrength } from '../services/api'
 import type { StandingsEntry, Season } from '../types'
 
 function LeagueTable() {
@@ -13,6 +13,9 @@ function LeagueTable() {
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
   const [savingTeamId, setSavingTeamId] = useState<string | null>(null)
+  const [editingStrengthTeamId, setEditingStrengthTeamId] = useState<string | null>(null)
+  const [editingStrength, setEditingStrength] = useState('')
+  const [savingStrengthTeamId, setSavingStrengthTeamId] = useState<string | null>(null)
 
   useEffect(() => {
     const loadData = async () => {
@@ -94,6 +97,45 @@ function LeagueTable() {
     }
   }
 
+  const handleStrengthEditClick = (teamId: string, strength: number) => {
+    setEditingStrengthTeamId(teamId)
+    setEditingStrength(String(strength))
+  }
+
+  const handleCancelStrengthEdit = () => {
+    setEditingStrengthTeamId(null)
+    setEditingStrength('')
+  }
+
+  const handleSaveStrength = async (teamId: string) => {
+    const strengthValue = Number(editingStrength)
+    if (isNaN(strengthValue) || strengthValue < 15 || strengthValue > 25) {
+      return
+    }
+
+    setSavingStrengthTeamId(teamId)
+    setError(null)
+
+    try {
+      await updateTeamStrength(teamId, strengthValue)
+      setEditingStrengthTeamId(null)
+      setEditingStrength('')
+
+      // Reload standings
+      const [standingsData, seasonData] = await Promise.all([
+        fetchStandings(),
+        fetchSeason(),
+      ])
+      setStandings(standingsData)
+      setSeason(seasonData)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to update team strength'
+      setError(message)
+    } finally {
+      setSavingStrengthTeamId(null)
+    }
+  }
+
   if (loading) {
     return <div className="text-center p-8">Loading standings...</div>
   }
@@ -137,6 +179,7 @@ function LeagueTable() {
               <tr className="border-b-2 border-gray-300">
                 <th className="text-left p-3 font-semibold">#</th>
                 <th className="text-left p-3 font-semibold">Team</th>
+                <th className="text-center p-3 font-semibold">STR</th>
                 <th className="text-center p-3 font-semibold">Points</th>
                 <th className="text-center p-3 font-semibold">Record (W-D-L)</th>
                 <th className="text-center p-3 font-semibold">Total Matches</th>
@@ -192,8 +235,53 @@ function LeagueTable() {
                           <span>{entry.teamName}</span>
                           <button
                             onClick={() => handleEditClick(entry.teamId, entry.teamName)}
-                            className="text-blue-600 hover:text-blue-800"
+                            className="text-blue-600 hover:text-blue-800 text-xs"
                             title="Edit team name"
+                          >
+                            ✏️
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                    <td className="p-3 text-center font-semibold text-orange-600">
+                      {editingStrengthTeamId === entry.teamId ? (
+                        <div className="flex items-center justify-center gap-2">
+                          <input
+                            type="number"
+                            value={editingStrength}
+                            onChange={(e) => setEditingStrength(e.target.value)}
+                            className="border border-gray-300 rounded px-2 py-1 text-sm w-16 text-center"
+                            min={15}
+                            max={25}
+                            autoFocus
+                          />
+                          <button
+                            onClick={() => handleSaveStrength(entry.teamId)}
+                            disabled={
+                              savingStrengthTeamId === entry.teamId ||
+                              isNaN(Number(editingStrength)) ||
+                              Number(editingStrength) < 15 ||
+                              Number(editingStrength) > 25
+                            }
+                            className="px-2 py-1 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 disabled:bg-gray-400"
+                          >
+                            {savingStrengthTeamId === entry.teamId ? '...' : '✓'}
+                          </button>
+                          <button
+                            onClick={handleCancelStrengthEdit}
+                            disabled={savingStrengthTeamId === entry.teamId}
+                            className="px-2 py-1 bg-gray-500 text-white text-sm rounded hover:bg-gray-600 disabled:bg-gray-400"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center gap-2">
+                          <span>{entry.teamStrength}</span>
+                          <button
+                            onClick={() => handleStrengthEditClick(entry.teamId, entry.teamStrength)}
+                            className="text-blue-600 hover:text-blue-800 text-xs"
+                            title="Edit team strength"
                           >
                             ✏️
                           </button>
@@ -227,7 +315,8 @@ function LeagueTable() {
         </div>
 
         <div className="mt-6 text-sm text-gray-600">
-          <p><strong>Sorting:</strong> Points (desc), Hit Difference (desc), Total Hits (desc)</p>
+          <p><strong>STR:</strong> Team strength (15-25). Home teams get +1 bonus (e.g., strength 20 → 21 at home)</p>
+          <p className="mt-1"><strong>Sorting:</strong> Points (desc), Hit Difference (desc), Total Hits (desc)</p>
           <p className="mt-1"><strong>Points:</strong> Win = 3, Draw = 1, Loss = 0</p>
           <p className="mt-1"><strong>Record (W-D-L):</strong> Wins-Draws-Losses (e.g., 1-1-1 = 1 win, 1 draw, 1 loss)</p>
           <p className="mt-1"><strong>Total Matches:</strong> Cumulative match scores (e.g., 3.5-2.5 = won 2-0, drew 1-1, lost 0.5-1.5)</p>

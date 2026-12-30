@@ -7,7 +7,7 @@ import { applyRoundCondition } from './conditions'
 interface Team {
   id: string
   name: string
-  seasonPoints: number
+  strength: number
   createdAt: Date
 }
 
@@ -99,8 +99,9 @@ export function simulateMatch(
   matchNumber: 1 | 2 = 1,
   existingResult?: MatchResult
 ): MatchResult {
-  // Use base 20 points for zone generation (independent of season standings)
-  const BASE_ZONE_POINTS = 20
+  // Home team gets +1 bonus, away team uses base strength
+  const homeZonePoints = homeTeam.strength + 1
+  const awayZonePoints = awayTeam.strength
 
   // If this is match 2 and we have existing result, use those zones for consistency
   let homeZones: TeamZones
@@ -110,14 +111,14 @@ export function simulateMatch(
     homeZones = existingResult.homeZones
     awayZones = existingResult.awayZones
   } else {
-    // Generate fresh zones for match 1
-    homeZones = generateTeamZones(BASE_ZONE_POINTS)
-    awayZones = generateTeamZones(BASE_ZONE_POINTS)
+    // Generate fresh zones for match 1 using team strength + home advantage
+    homeZones = generateTeamZones(homeZonePoints)
+    awayZones = generateTeamZones(awayZonePoints)
   }
 
   // Generate new attack/defense zones for this specific match
-  const homeMatchZones = generateTeamZones(BASE_ZONE_POINTS)
-  const awayMatchZones = generateTeamZones(BASE_ZONE_POINTS)
+  const homeMatchZones = generateTeamZones(homeZonePoints)
+  const awayMatchZones = generateTeamZones(awayZonePoints)
 
   const singleMatch = simulateSingleMatch(homeMatchZones, awayMatchZones, condition)
 

@@ -3,6 +3,7 @@ import prisma from '../models/db'
 interface StandingsEntry {
   teamId: string
   teamName: string
+  teamStrength: number
   played: number
   won: number
   drawn: number
@@ -15,7 +16,6 @@ interface StandingsEntry {
   hitsAgainst: number
   hitDifference: number
   points: number
-  seasonPoints: number
   bestMatchResult: string
   bestHitsResult: string
 }
@@ -87,6 +87,7 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
     return {
       teamId: team.id,
       teamName: team.name,
+      teamStrength: team.strength,
       played: teamMatches.length,
       won,
       drawn,
@@ -99,7 +100,6 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
       hitsAgainst,
       hitDifference: hitsFor - hitsAgainst,
       points: won * 3 + drawn,
-      seasonPoints: team.seasonPoints,
       bestMatchResult: `${totalMatchPointsFor}-${totalMatchPointsAgainst}`,
       bestHitsResult: bestHitsResult || '-'
     }
