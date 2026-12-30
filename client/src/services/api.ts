@@ -84,3 +84,10 @@ export async function resetSeason(): Promise<Season> {
     method: 'POST',
   })
 }
+
+export async function updateTeamName(teamId: string, name: string): Promise<Team> {
+  return request<Team>(`/teams/${teamId}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ name }),
+  })
+}
