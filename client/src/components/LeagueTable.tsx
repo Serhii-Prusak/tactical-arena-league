@@ -316,7 +316,7 @@ function LeagueTable() {
 
         <div className="mt-6 text-sm text-gray-600">
           <p><strong>STR:</strong> Team strength (15-25). Home teams get +1 bonus (e.g., strength 20 → 21 at home)</p>
-          <p className="mt-1"><strong>Sorting:</strong> Points (desc), Hit Difference (desc), Total Hits (desc)</p>
+          <p className="mt-1"><strong>Sorting:</strong> Points (desc) → Match Diff (desc) → Hit Diff (desc) → Matches Won (desc) → Total Hits (desc) → Team Name (asc)</p>
           <p className="mt-1"><strong>Points:</strong> Win = 3, Draw = 1, Loss = 0</p>
           <p className="mt-1"><strong>Record (W-D-L):</strong> Wins-Draws-Losses (e.g., 1-1-1 = 1 win, 1 draw, 1 loss)</p>
           <p className="mt-1"><strong>Total Matches:</strong> Cumulative match scores (e.g., 3.5-2.5 = won 2-0, drew 1-1, lost 0.5-1.5)</p>

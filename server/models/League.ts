@@ -106,9 +106,18 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
   })
 
   standings.sort((a, b) => {
+    // 1. Points (descending)
     if (b.points !== a.points) return b.points - a.points
+    // 2. Match difference (descending)
+    if (b.matchDifference !== a.matchDifference) return b.matchDifference - a.matchDifference
+    // 3. Hit difference (descending)
     if (b.hitDifference !== a.hitDifference) return b.hitDifference - a.hitDifference
-    return b.hitsFor - a.hitsFor
+    // 4. Matches won (descending)
+    if (b.matchesWon !== a.matchesWon) return b.matchesWon - a.matchesWon
+    // 5. Hits (descending)
+    if (b.hitsFor !== a.hitsFor) return b.hitsFor - a.hitsFor
+    // 6. Team name (alphabetical) for deterministic ordering
+    return a.teamName.localeCompare(b.teamName)
   })
 
   return standings
