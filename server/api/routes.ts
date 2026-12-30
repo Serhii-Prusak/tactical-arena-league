@@ -3,7 +3,7 @@ import prisma from '../models/db'
 import { calculateStandings } from '../models/League'
 import { getRoundMatches } from '../simulation/round'
 import { getCurrentRound, advanceToNextRound } from '../simulation/season'
-import { simulateMatch } from '../models/Match'
+import { simulateMatch, simulateMatchOne, simulateMatchTwo } from '../models/Match'
 
 const router = express.Router()
 
@@ -121,11 +121,78 @@ router.post('/matches/:id/simulate', async (req, res) => {
     if (match.played) {
       return res.status(400).json({
         success: false,
-        error: 'Match already played'
+        error: 'Match already fully played'
       })
     }
 
     const result = await simulateMatch(match.id)
+    res.json({ success: true, data: result })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Internal server error'
+    })
+  }
+})
+
+router.post('/matches/:id/simulate-match-1', async (req, res) => {
+  try {
+    const match = await prisma.match.findUnique({
+      where: { id: req.params.id }
+    })
+
+    if (!match) {
+      return res.status(404).json({
+        success: false,
+        error: 'Match not found'
+      })
+    }
+
+    if (match.match1Played) {
+      return res.status(400).json({
+        success: false,
+        error: 'Match 1 already played'
+      })
+    }
+
+    const result = await simulateMatchOne(match.id)
+    res.json({ success: true, data: result })
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Internal server error'
+    })
+  }
+})
+
+router.post('/matches/:id/simulate-match-2', async (req, res) => {
+  try {
+    const match = await prisma.match.findUnique({
+      where: { id: req.params.id }
+    })
+
+    if (!match) {
+      return res.status(404).json({
+        success: false,
+        error: 'Match not found'
+      })
+    }
+
+    if (!match.match1Played) {
+      return res.status(400).json({
+        success: false,
+        error: 'Must play Match 1 first'
+      })
+    }
+
+    if (match.match2Played) {
+      return res.status(400).json({
+        success: false,
+        error: 'Match 2 already played'
+      })
+    }
+
+    const result = await simulateMatchTwo(match.id)
     res.json({ success: true, data: result })
   } catch (error) {
     res.status(500).json({

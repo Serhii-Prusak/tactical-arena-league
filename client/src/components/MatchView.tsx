@@ -2,18 +2,16 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Grid from './Grid'
 import MatchResultDisplay from './MatchResult'
-import { fetchMatch } from '../services/api'
-import { useSimulation } from '../hooks/useSimulation'
-import type { Match, MatchResult } from '../types'
+import { fetchMatch, simulateMatchOne, simulateMatchTwo } from '../services/api'
+import type { Match, MatchResult, SingleMatchResult } from '../types'
 
 function MatchView() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const [match, setMatch] = useState<Match | null>(null)
-  const [result, setResult] = useState<MatchResult | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const { isSimulating, error: simError, simulateOne } = useSimulation()
+  const [simulating, setSimulating] = useState(false)
 
   useEffect(() => {
     if (!id) return
@@ -23,24 +21,9 @@ function MatchView() {
       setError(null)
 
       try {
-        console.log('Fetching match:', id)
         const data = await fetchMatch(id)
-        console.log('Match data received:', data)
         setMatch(data)
-
-        if (data.played && data.matchLog) {
-          setResult({
-            homePoints: data.homePoints ?? 0,
-            awayPoints: data.awayPoints ?? 0,
-            homeHits: data.homeHits ?? 0,
-            awayHits: data.awayHits ?? 0,
-            homeZones: data.homeZones,
-            awayZones: data.awayZones,
-            matchLog: data.matchLog,
-          })
-        }
       } catch (err) {
-        console.error('Error loading match:', err)
         const message = err instanceof Error ? err.message : 'Failed to load match'
         setError(message)
       } finally {
@@ -51,15 +34,37 @@ function MatchView() {
     loadMatch()
   }, [id])
 
-  const handleSimulate = async () => {
+  const handleSimulateMatch1 = async () => {
     if (!id) return
+    setSimulating(true)
+    setError(null)
 
-    const simResult = await simulateOne(id)
-    if (simResult) {
-      setResult(simResult)
-
+    try {
+      await simulateMatchOne(id)
       const updatedMatch = await fetchMatch(id)
       setMatch(updatedMatch)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to simulate Match 1'
+      setError(message)
+    } finally {
+      setSimulating(false)
+    }
+  }
+
+  const handleSimulateMatch2 = async () => {
+    if (!id) return
+    setSimulating(true)
+    setError(null)
+
+    try {
+      await simulateMatchTwo(id)
+      const updatedMatch = await fetchMatch(id)
+      setMatch(updatedMatch)
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to simulate Match 2'
+      setError(message)
+    } finally {
+      setSimulating(false)
     }
   }
 
@@ -67,7 +72,7 @@ function MatchView() {
     return <div className="text-center p-8">Loading match...</div>
   }
 
-  if (error) {
+  if (error && !match) {
     return <div className="text-center p-8 text-red-600">Error: {error}</div>
   }
 
@@ -86,6 +91,9 @@ function MatchView() {
     return null
   }
 
+  const match1Result: SingleMatchResult | null = match.matchLog?.match1 || null
+  const match2Result: SingleMatchResult | null = match.matchLog?.match2 || null
+
   return (
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
@@ -95,37 +103,17 @@ function MatchView() {
         >
           ← Back to Round {match.roundNumber}
         </button>
+
         <h2 className="text-2xl font-bold mb-4">
           {match.homeTeam.name} vs {match.awayTeam.name}
         </h2>
         <p className="text-gray-600 mb-2">Round {match.roundNumber}</p>
+
         {match.roundCondition?.name && (
           <p className="text-gray-700 mb-4">
             <strong>Condition:</strong> {match.roundCondition.name} - {match.roundCondition.description}
           </p>
         )}
-
-        <div className="grid grid-cols-2 gap-6 mb-6">
-          <div>
-            <h3 className="text-lg font-semibold mb-2">{match.homeTeam.name}</h3>
-            <div className="mb-4">
-              <Grid zonePower={match.homeZones} type="attack" condition={match.roundCondition} />
-            </div>
-            <div>
-              <Grid zonePower={match.homeZones} type="defense" condition={match.roundCondition} />
-            </div>
-          </div>
-
-          <div>
-            <h3 className="text-lg font-semibold mb-2">{match.awayTeam.name}</h3>
-            <div className="mb-4">
-              <Grid zonePower={match.awayZones} type="defense" condition={match.roundCondition} />
-            </div>
-            <div>
-              <Grid zonePower={match.awayZones} type="attack" condition={match.roundCondition} />
-            </div>
-          </div>
-        </div>
 
         {hasInterestingZones() && (
           <div className="bg-yellow-50 border border-yellow-200 rounded p-3 mb-4">
@@ -133,23 +121,128 @@ function MatchView() {
           </div>
         )}
 
-        {!match.played && (
-          <button
-            onClick={handleSimulate}
-            disabled={isSimulating}
-            className="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-          >
-            {isSimulating ? 'Simulating...' : 'Simulate Match'}
-          </button>
-        )}
-
-        {simError && (
-          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700">
-            {simError}
+        {/* Match 1 Section */}
+        {!match.match1Played && (
+          <div className="mb-6">
+            <button
+              onClick={handleSimulateMatch1}
+              disabled={simulating}
+              className="w-full bg-blue-600 text-white py-3 px-4 rounded hover:bg-blue-700 disabled:bg-gray-400 disabled:cursor-not-allowed font-semibold"
+            >
+              {simulating ? 'Simulating...' : 'Simulate Match 1'}
+            </button>
           </div>
         )}
 
-        {result && <MatchResultDisplay result={result} homeTeamName={match.homeTeam.name} awayTeamName={match.awayTeam.name} />}
+        {match1Result && (
+          <div className="mb-8 border-2 border-blue-200 rounded-lg p-4 bg-blue-50">
+            <h3 className="text-xl font-bold mb-4 text-blue-900">Match 1 Results</h3>
+            <div className="text-center mb-4">
+              <div className="text-3xl font-bold">
+                {match1Result.homePoints} - {match1Result.awayPoints}
+              </div>
+              <div className="text-sm text-gray-600 mt-1">
+                Hits: {match1Result.homeHits} : {match1Result.awayHits}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 mb-4">
+              <div>
+                <h4 className="text-lg font-semibold mb-2">{match.homeTeam.name}</h4>
+                <div className="mb-4">
+                  <Grid zonePower={match1Result.homeAttackZones} type="attack" condition={match.roundCondition} />
+                </div>
+                <div>
+                  <Grid zonePower={match1Result.homeDefenseZones} type="defense" condition={match.roundCondition} />
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-lg font-semibold mb-2">{match.awayTeam.name}</h4>
+                <div className="mb-4">
+                  <Grid zonePower={match1Result.awayDefenseZones} type="defense" condition={match.roundCondition} />
+                </div>
+                <div>
+                  <Grid zonePower={match1Result.awayAttackZones} type="attack" condition={match.roundCondition} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Match 2 Section */}
+        {match.match1Played && !match.match2Played && (
+          <div className="mb-6">
+            <button
+              onClick={handleSimulateMatch2}
+              disabled={simulating}
+              className="w-full bg-green-600 text-white py-3 px-4 rounded hover:bg-green-700 disabled:bg-gray-400 disabled:cursor-not-allowed font-semibold"
+            >
+              {simulating ? 'Simulating...' : 'Simulate Match 2'}
+            </button>
+          </div>
+        )}
+
+        {match2Result && (
+          <div className="mb-8 border-2 border-green-200 rounded-lg p-4 bg-green-50">
+            <h3 className="text-xl font-bold mb-4 text-green-900">Match 2 Results</h3>
+            <div className="text-center mb-4">
+              <div className="text-3xl font-bold">
+                {match2Result.homePoints} - {match2Result.awayPoints}
+              </div>
+              <div className="text-sm text-gray-600 mt-1">
+                Hits: {match2Result.homeHits} : {match2Result.awayHits}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-6 mb-4">
+              <div>
+                <h4 className="text-lg font-semibold mb-2">{match.homeTeam.name}</h4>
+                <div className="mb-4">
+                  <Grid zonePower={match2Result.homeAttackZones} type="attack" condition={match.roundCondition} />
+                </div>
+                <div>
+                  <Grid zonePower={match2Result.homeDefenseZones} type="defense" condition={match.roundCondition} />
+                </div>
+              </div>
+
+              <div>
+                <h4 className="text-lg font-semibold mb-2">{match.awayTeam.name}</h4>
+                <div className="mb-4">
+                  <Grid zonePower={match2Result.awayDefenseZones} type="defense" condition={match.roundCondition} />
+                </div>
+                <div>
+                  <Grid zonePower={match2Result.awayAttackZones} type="attack" condition={match.roundCondition} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Final Summary */}
+        {match.played && match1Result && match2Result && (
+          <div className="border-2 border-purple-200 rounded-lg p-4 bg-purple-50">
+            <h3 className="text-xl font-bold mb-4 text-purple-900">Final Result</h3>
+            <div className="text-center">
+              <div className="text-4xl font-bold mb-2">
+                {match.homePoints} - {match.awayPoints}
+              </div>
+              <div className="text-lg text-gray-700">
+                Total Hits: {match.homeHits} : {match.awayHits}
+              </div>
+              <div className="mt-4 text-sm text-gray-600">
+                <div>Match 1: {match1Result.homePoints}-{match1Result.awayPoints} ({match1Result.homeHits}:{match1Result.awayHits} hits)</div>
+                <div>Match 2: {match2Result.homePoints}-{match2Result.awayPoints} ({match2Result.homeHits}:{match2Result.awayHits} hits)</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {error && (
+          <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded text-red-700">
+            {error}
+          </div>
+        )}
       </div>
     </div>
   )
