@@ -42,6 +42,8 @@ model Match {
   matchLog        String   @default("{}")
 
   played          Boolean  @default(false)
+  match1Played    Boolean  @default(false)
+  match2Played    Boolean  @default(false)
   playedAt        DateTime?
 
   createdAt       DateTime @default(now())

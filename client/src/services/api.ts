@@ -57,6 +57,18 @@ export async function simulateMatch(id: string): Promise<MatchResult> {
   })
 }
 
+export async function simulateMatchOne(id: string): Promise<MatchResult> {
+  return request<MatchResult>(`/matches/${id}/simulate-match-1`, {
+    method: 'POST',
+  })
+}
+
+export async function simulateMatchTwo(id: string): Promise<MatchResult> {
+  return request<MatchResult>(`/matches/${id}/simulate-match-2`, {
+    method: 'POST',
+  })
+}
+
 export async function simulateAllMatches(roundNumber: number): Promise<MatchResult[]> {
   return request<MatchResult[]>(`/rounds/${roundNumber}/simulate-all`, {
     method: 'POST',
