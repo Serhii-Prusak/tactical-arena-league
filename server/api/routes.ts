@@ -275,7 +275,7 @@ router.get('/standings', async (_req, res) => {
       error: error instanceof Error ? error.message : 'Internal server error'
     })
   }
-}))
+})
 
 router.post('/season/reset', async (_req, res) => {
   try {
