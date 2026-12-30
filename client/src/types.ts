@@ -68,7 +68,10 @@ export interface Team {
 
 export interface Season {
   id: string
+  seasonNumber: number
   currentRound: number
+  completed?: boolean
+  completedAt?: string
 }
 
 export interface Match {

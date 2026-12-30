@@ -41,7 +41,8 @@ function LeagueTable() {
   }, [])
 
   const handleResetSeason = async () => {
-    if (!confirm('Start Season 2? This will reset all matches and standings.')) {
+    const nextSeason = (season?.seasonNumber || 1) + 1
+    if (!confirm(`Start Season ${nextSeason}? This will reset all matches and standings.`)) {
       return
     }
 
@@ -153,7 +154,10 @@ function LeagueTable() {
     <div className="max-w-6xl mx-auto">
       <div className="bg-white rounded-lg shadow p-6">
         <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold">League Standings</h2>
+          <h2 className="text-2xl font-bold">
+            League Standings
+            {season && <span className="text-lg text-gray-600 ml-2">(Season {season.seasonNumber})</span>}
+          </h2>
           <div className="flex gap-3">
             <button
               onClick={() => navigate(`/round/${currentRound}`)}
@@ -167,7 +171,7 @@ function LeagueTable() {
                 disabled={resetting}
                 className="px-4 py-2 bg-orange-600 text-white rounded hover:bg-orange-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
               >
-                {resetting ? 'Resetting...' : 'Start Season 2'}
+                {resetting ? 'Resetting...' : `Start Season ${(season?.seasonNumber || 1) + 1}`}
               </button>
             )}
           </div>

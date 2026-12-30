@@ -23,7 +23,10 @@ router.get('/teams', async (_req, res) => {
 
 router.get('/season', async (_req, res) => {
   try {
-    const season = await prisma.season.findFirst()
+    const season = await prisma.season.findFirst({
+      where: { completed: false },
+      orderBy: { seasonNumber: 'desc' }
+    })
     if (!season) {
       return res.status(404).json({
         success: false,
@@ -280,28 +283,41 @@ router.get('/standings', async (_req, res) => {
 
 router.post('/season/reset', async (_req, res) => {
   try {
+    // Get current season
+    const currentSeason = await prisma.season.findFirst()
+    const nextSeasonNumber = currentSeason ? currentSeason.seasonNumber + 1 : 1
+
+    // Mark current season as completed
+    if (currentSeason) {
+      await prisma.season.update({
+        where: { id: currentSeason.id },
+        data: {
+          completed: true,
+          completedAt: new Date()
+        }
+      })
+    }
+
     // Delete all matches
     await prisma.match.deleteMany({})
 
-    // Delete current season
-    await prisma.season.deleteMany({})
-
     // Get all teams
     const teams = await prisma.team.findMany()
-
-    // Reset team points
-    await prisma.team.updateMany({
-      data: { seasonPoints: 0 }
-    })
 
     // Create new season with fresh schedule
     const { initializeSeason } = await import('../simulation/season')
     const season = await initializeSeason(teams)
 
+    // Update the new season with correct season number
+    const updatedSeason = await prisma.season.update({
+      where: { id: season.id },
+      data: { seasonNumber: nextSeasonNumber }
+    })
+
     res.json({
       success: true,
-      data: season,
-      message: 'Season 2 initialized successfully'
+      data: updatedSeason,
+      message: `Season ${nextSeasonNumber} initialized successfully`
     })
   } catch (error) {
     res.status(500).json({

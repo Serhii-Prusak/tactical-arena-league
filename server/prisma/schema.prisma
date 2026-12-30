@@ -54,8 +54,14 @@ model Match {
 
 model Season {
   id              String   @id @default(uuid())
+  seasonNumber    Int      @default(1)
   currentRound    Int      @default(1)
   totalRounds     Int      @default(15)
+  completed       Boolean  @default(false)
+  completedAt     DateTime?
 
   createdAt       DateTime @default(now())
+
+  @@index([seasonNumber])
+  @@index([completed])
 }
