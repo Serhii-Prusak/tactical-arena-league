@@ -97,12 +97,12 @@ function LeagueTable() {
                 <th className="text-left p-3 font-semibold">#</th>
                 <th className="text-left p-3 font-semibold">Team</th>
                 <th className="text-center p-3 font-semibold">Points</th>
+                <th className="text-center p-3 font-semibold">Total Matches</th>
                 <th className="text-center p-3 font-semibold">Matches Won</th>
                 <th className="text-center p-3 font-semibold">Match Diff</th>
                 <th className="text-center p-3 font-semibold">Total Hits</th>
                 <th className="text-center p-3 font-semibold">Hit Diff</th>
                 <th className="text-center p-3 font-semibold">Record (W-D-L)</th>
-                <th className="text-center p-3 font-semibold">Best Match</th>
                 <th className="text-center p-3 font-semibold">Best Hits</th>
               </tr>
             </thead>
@@ -123,6 +123,9 @@ function LeagueTable() {
                     <td className="p-3 font-medium">{entry.position}</td>
                     <td className="p-3 font-medium">{entry.teamName}</td>
                     <td className="p-3 text-center font-semibold">{entry.points}</td>
+                    <td className="p-3 text-center text-sm font-medium text-blue-600">
+                      {entry.bestMatchResult}
+                    </td>
                     <td className="p-3 text-center font-semibold">{entry.matchesWon}</td>
                     <td className={`p-3 text-center font-semibold ${
                       entry.matchDifference > 0 ? 'text-green-600' : entry.matchDifference < 0 ? 'text-red-600' : ''
@@ -138,9 +141,6 @@ function LeagueTable() {
                     <td className="p-3 text-center text-sm text-gray-600">
                       {entry.wins}-{entry.draws}-{entry.losses}
                     </td>
-                    <td className="p-3 text-center text-sm font-medium text-blue-600">
-                      {entry.bestMatchResult}
-                    </td>
                     <td className="p-3 text-center text-sm font-medium text-purple-600">
                       {entry.bestHitsResult}
                     </td>
@@ -154,6 +154,7 @@ function LeagueTable() {
         <div className="mt-6 text-sm text-gray-600">
           <p><strong>Sorting:</strong> Points (desc), Hit Difference (desc), Total Hits (desc)</p>
           <p className="mt-1"><strong>Points:</strong> Win = 3, Draw = 1, Loss = 0</p>
+          <p className="mt-1"><strong>Total Matches:</strong> Cumulative match scores (e.g., 3.5-2.5 = won 2-0, drew 1-1, lost 0.5-1.5)</p>
           <p className="mt-1"><strong>Colors:</strong> <span className="text-green-600">■</span> Top 4 (Qualification), <span className="text-red-600">■</span> Bottom 4 (Danger)</p>
         </div>
       </div>

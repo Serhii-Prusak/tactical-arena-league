@@ -34,28 +34,31 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
     let won = 0, drawn = 0, lost = 0
     let matchesWon = 0, matchesDrawn = 0, matchesLost = 0
     let hitsFor = 0, hitsAgainst = 0
-    let bestMatchScore = 0
-    let bestMatchResult = ''
     let bestHitsScore = 0
     let bestHitsResult = ''
+    let totalMatchPointsFor = 0
+    let totalMatchPointsAgainst = 0
 
     teamMatches.forEach(match => {
       const isHome = match.homeTeamId === team.id
-      const teamHits = isHome ? match.homeHits : match.awayHits
-      const opponentHits = isHome ? match.awayHits : match.homeHits
-      const teamPoints = isHome ? match.homePoints : match.awayPoints
-      const opponentPoints = isHome ? match.awayPoints : match.homePoints
+      const teamHits = (isHome ? match.homeHits : match.awayHits) || 0
+      const opponentHits = (isHome ? match.awayHits : match.homeHits) || 0
+      const teamPoints = (isHome ? match.homePoints : match.awayPoints) || 0
+      const opponentPoints = (isHome ? match.awayPoints : match.homePoints) || 0
 
       hitsFor += teamHits
       hitsAgainst += opponentHits
+
+      // Track cumulative match scores (e.g., 3.5-2.5 across all played matches)
+      totalMatchPointsFor += teamPoints
+      totalMatchPointsAgainst += opponentPoints
 
       // Overall match result (based on points: 2-0, 1.5-0.5, 1-1, 0.5-1.5, 0-2)
       if (teamPoints > opponentPoints) won++
       else if (teamPoints < opponentPoints) lost++
       else drawn++
 
-      // Individual match wins/losses (Track Match 1 and Match 2 separately if data available)
-      // For now, estimate based on points distribution:
+      // Individual match wins/losses (Track Match 1 and Match 2 separately)
       // 2-0: won both matches, 1.5-0.5: won 1 drew 1, 1-1: each won 1, etc.
       if (teamPoints === 2) {
         matchesWon += 2
@@ -72,12 +75,6 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
         matchesLost += 1
       } else {
         matchesLost += 2
-      }
-
-      // Track best match result (highest point win)
-      if (teamPoints > opponentPoints && teamPoints > bestMatchScore) {
-        bestMatchScore = teamPoints
-        bestMatchResult = `${teamPoints}-${opponentPoints}`
       }
 
       // Track best hits in a match
@@ -103,7 +100,7 @@ export async function calculateStandings(): Promise<StandingsEntry[]> {
       hitDifference: hitsFor - hitsAgainst,
       points: won * 3 + drawn,
       seasonPoints: team.seasonPoints,
-      bestMatchResult: bestMatchResult || '-',
+      bestMatchResult: `${totalMatchPointsFor}-${totalMatchPointsAgainst}`,
       bestHitsResult: bestHitsResult || '-'
     }
   })
